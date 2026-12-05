@@ -440,7 +440,7 @@
   <setupTask
       xsi:type="setup:VariableTask"
       name="birt.version.4.26"
-      value="latest">
+      value="4.26">
     <choice
         value="latest"
         label="BIRT Latest"/>
@@ -572,17 +572,17 @@
         <repository
             url="https://download.eclipse.org/cbi/updates/license"/>
         <repository
-            url="https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/release/4.41.0"/>
+            url="https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/release/4.42.0"/>
         <repository
-            url="https://download.eclipse.org/tools/orbit/simrel/maven-jetty/release/12.1.12"/>
+            url="https://download.eclipse.org/tools/orbit/simrel/maven-jetty/release/12.1.15"/>
         <repository
-            url="https://download.eclipse.org/releases/2026-09/202609091000"/>
+            url="https://download.eclipse.org/releases/2026-12/202612091000"/>
         <repository
-            url="https://download.eclipse.org/justj/epp/release/21.0.0.v20260515-1739"/>
+            url="https://download.eclipse.org/justj/epp/release/25.0.5.v20261124-1244"/>
         <repository
-            url="https://download.eclipse.org/justj/jres/21/updates/release/latest"/>
+            url="https://download.eclipse.org/justj/jres/25/updates/release/latest"/>
         <repository
-            url="https://download.eclipse.org/datatools/updates/release/1.17.0"/>
+            url="https://download.eclipse.org/datatools/updates/release/1.18.0"/>
       </repositoryList>
     </targlet>
   </setupTask>
