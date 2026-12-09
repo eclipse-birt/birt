@@ -1,0 +1,19 @@
+----------------------------------------------------------------
+Wed Dec 09 15:31:45 CET 2026:
+Booting Derby version The Apache Software Foundation - Apache Derby - 10.16.1.1 - (1901046): instance a816c00e-01a2-5b37-aed5-000007a63c50 
+on database directory C:\Users\merks\AppData\Local\Temp\BIRTSampleDB_1796826705521_cdbe995\BirtSample with class loader org.eclipse.osgi.internal.loader.EquinoxClassLoader@74eec640[org.apache.derby:10.16.1.v20240802-0900(id=295)] 
+Loaded from file:/D:/Users/merks/.m2/repository/p2/osgi/bundle/org.apache.derby/10.16.1.v20240802-0900/org.apache.derby-10.16.1.v20240802-0900.jar
+java.vendor=Eclipse Adoptium
+java.runtime.version=25.0.3+9-LTS
+user.dir=D:\Users\merks\birt-master\git\birt\engine\org.eclipse.birt.report.engine.emitter.pdf.tests
+os.name=Windows 11
+os.arch=amd64
+os.version=10.0
+derby.system.home=null
+Database Class Loader started - derby.database.classpath=''
+----------------------------------------------------------------
+Wed Dec 09 15:31:47 CET 2026: Shutting down Derby engine
+----------------------------------------------------------------
+Wed Dec 09 15:31:47 CET 2026:
+Shutting down instance a816c00e-01a2-5b37-aed5-000007a63c50 on database directory C:\Users\merks\AppData\Local\Temp\BIRTSampleDB_1796826705521_cdbe995\BirtSample with class loader org.eclipse.osgi.internal.loader.EquinoxClassLoader@74eec640[org.apache.derby:10.16.1.v20240802-0900(id=295)] 
+----------------------------------------------------------------

@@ -113,6 +113,7 @@ MAVEN_PROFILES=${env.MAVEN_PROFILES}
 
       post {
         failure {
+          archiveArtifacts artifacts: '**', allowEmptyArchive: true
           mail to: 'ed.merks@gmail.com',
           subject: "[BIRT CI] Build Failure ${currentBuild.fullDisplayName}",
           mimeType: 'text/html',

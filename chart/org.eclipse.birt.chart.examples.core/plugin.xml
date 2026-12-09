@@ -40,13 +40,6 @@
       </extension>
 
    <extension point="org.eclipse.emf.ecore.generated_package">
-      <package
-            uri="http://www.birt.eclipse.org/RadarChartModelType"
-            class="org.eclipse.birt.chart.examples.radar.model.type.RadarTypePackage"
-            genModel="src/org/eclipse/birt/chart/examples/radar/model/radar.genmodel"/>
-   </extension>
-
-   <extension point="org.eclipse.emf.ecore.generated_package">
       <!-- @generated radar -->
       <package
             uri="http://www.birt.eclipse.org/RadarChartModelType"
