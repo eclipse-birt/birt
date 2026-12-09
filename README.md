@@ -21,18 +21,18 @@ To build BIRT with the latest Eclipse platform, run:
 * Maven 3.9.11
 * [https://ci.eclipse.org/birt/job/build](https://ci.eclipse.org/birt/job/build/)
 
-## Latest Version 4.25.0
+## Latest Version 4.26.0
 
 * https://download.eclipse.org/birt/updates/release/latest
-* https://download.eclipse.org/birt/updates/release/4.25.0
+* https://download.eclipse.org/birt/updates/release/4.26.0
 
-## Latest Snapshots towards 4.26.0
+## Latest Snapshots towards 4.27.0
 
 * https://download.eclipse.org/birt/updates/nightly/latest
 
 ## Runtime Requirements
 
-The current version **4.24** is runnable with JDK:
+The current version is runnable with JDK:
 * JDK 25 (LTS)
 
 ### Tomcat version support:
