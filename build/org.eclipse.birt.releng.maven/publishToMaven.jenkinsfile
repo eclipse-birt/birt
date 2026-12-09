@@ -83,6 +83,7 @@ SNAPSHOT=${params.SNAPSHOT}
                         --action CLEAN_BUILD \\
                         --buildRoot ${repoRaw} \\
                         -vmargs \\
+                        -Dorg.eclipse.cbi.p2repo.aggregator.engine.maven.mirror=https://repo.eclipse.org/content/repositories/maven_central/ \\
                         -Dorg.eclipse.ecf.provider.filetransfer.excludeContributors=org.eclipse.ecf.provider.filetransfer.httpclientjava \\
                         -Dp2.${PROJECT}=${REPOSITORY}
 
