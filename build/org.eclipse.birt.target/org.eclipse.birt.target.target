@@ -159,6 +159,7 @@
       <unit id="org.osgi.service.repository" version="0.0.0"/>
       <unit id="slf4j.api" version="0.0.0"/>
       <unit id="slf4j.simple" version="0.0.0"/>
+
       <repository location="https://download.eclipse.org/cbi/updates/license"/>
       <repository location="https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/release/4.42.0"/>
       <repository location="https://download.eclipse.org/tools/orbit/simrel/maven-jetty/release/12.1.15"/>
