@@ -474,6 +474,8 @@ public class ExtensionManager {
 	 */
 	protected void loadEmitterExtensionDefns() {
 		IExtension[] exts = getExtensions(EXTENSION_POINT_EMITTERS);
+		// EATM
+		System.err.println("#### org.eclipse.birt.report.engine.emitters=" + (exts == null ? 0 : exts.length));
 		if (exts == null) {
 			return;
 		}
