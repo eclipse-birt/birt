@@ -159,13 +159,16 @@
       <unit id="org.osgi.service.repository" version="0.0.0"/>
       <unit id="slf4j.api" version="0.0.0"/>
       <unit id="slf4j.simple" version="0.0.0"/>
+      <repository location="https://download.eclipse.org/eclipse/updates/4.43-I-builds"/>
       <repository location="https://download.eclipse.org/cbi/updates/license"/>
-      <repository location="https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/release/4.42.0"/>
-      <repository location="https://download.eclipse.org/tools/orbit/simrel/maven-jetty/release/12.1.15"/>
-      <repository location="https://download.eclipse.org/releases/2026-12/202612091000"/>
-      <repository location="https://download.eclipse.org/justj/epp/release/25.0.5.v20261124-1244"/>
+      <repository location="https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/2026-12"/>
+      <repository location="https://download.eclipse.org/tools/orbit/simrel/maven-jetty/release/latest"/>
+      <repository location="https://download.eclipse.org/datatools/updates/milestone/latest"/>
+      <repository location="https://download.eclipse.org/modeling/emf/emf/builds/milestone/latest"/>
+      <repository location="https://download.eclipse.org/tools/gef/classic/nightly/latest"/>
+      <repository location="https://download.eclipse.org/webtools/downloads/drops/R3.44.0/S-3.44RC2-20261202091746/repository"/>
+      <repository location="https://download.eclipse.org/justj/epp/milestone/latest"/>
       <repository location="https://download.eclipse.org/justj/jres/25/updates/release/latest"/>
-      <repository location="https://download.eclipse.org/datatools/updates/release/1.18.0"/>
     </location>
   </locations>
 </target>
