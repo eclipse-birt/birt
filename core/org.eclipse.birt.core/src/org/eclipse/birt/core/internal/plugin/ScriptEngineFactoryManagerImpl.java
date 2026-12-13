@@ -15,6 +15,7 @@
 package org.eclipse.birt.core.internal.plugin;
 
 import java.util.HashMap;
+import java.util.Map;
 import java.util.logging.Level;
 
 import org.eclipse.birt.core.script.IScriptEngineFactory;
@@ -32,24 +33,31 @@ public class ScriptEngineFactoryManagerImpl extends ScriptEngineFactoryManager {
 
 	public ScriptEngineFactoryManagerImpl() {
 		super();
-		configs = new HashMap<>();
-		IExtensionRegistry extensionRegistry = Platform.getExtensionRegistry();
-		IExtensionPoint extensionPoint = extensionRegistry
-				.getExtensionPoint("org.eclipse.birt.core.ScriptEngineFactory");
+	}
 
-		IExtension[] extensions = extensionPoint.getExtensions();
-		for (IExtension extension : extensions) {
-			IConfigurationElement[] configurations = extension.getConfigurationElements();
-			for (IConfigurationElement configuration : configurations) {
-				String scriptName = configuration.getAttribute("scriptName");
-				configs.put(scriptName, configuration);
+	private synchronized Map<String, IConfigurationElement> getConfigs() {
+		if (configs == null) {
+			configs = new HashMap<>();
+			IExtensionRegistry extensionRegistry = Platform.getExtensionRegistry();
+			IExtensionPoint extensionPoint = extensionRegistry
+					.getExtensionPoint("org.eclipse.birt.core.ScriptEngineFactory");
+
+			IExtension[] extensions = extensionPoint.getExtensions();
+			for (IExtension extension : extensions) {
+				IConfigurationElement[] configurations = extension.getConfigurationElements();
+				for (IConfigurationElement configuration : configurations) {
+					String scriptName = configuration.getAttribute("scriptName");
+					configs.put(scriptName, configuration);
+				}
 			}
+
 		}
+		return configs;
 	}
 
 	@Override
 	protected IScriptEngineFactory createFactory(String language) {
-		if (configs.containsKey(language)) {
+		if (getConfigs().containsKey(language)) {
 			IConfigurationElement configuration = configs.get(language);
 			try {
 				Object object = configuration.createExecutableExtension("factoryClass");

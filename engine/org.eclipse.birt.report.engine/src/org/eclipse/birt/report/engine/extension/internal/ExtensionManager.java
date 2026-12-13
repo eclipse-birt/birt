@@ -18,6 +18,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
@@ -68,42 +69,44 @@ public class ExtensionManager {
 	/**
 	 * stores references to all the generation extensions
 	 */
-	protected HashMap<Object, Object> generationExtensions = new HashMap<>();
+	protected Map<String, IConfigurationElement> generationExtensionsCache = new ConcurrentHashMap<>();
 
 	/**
 	 * stores references to all the presentation extensions
 	 */
-	protected HashMap<Object, Object> presentationExtensions = new HashMap<>();
+	protected Map<String, IConfigurationElement> presentationExtensionsCache = new ConcurrentHashMap<>();
 
 	/**
-	 * reference to all the query extesions.
+	 * reference to all the query extensions.
 	 */
-	protected HashMap<Object, Object> queryExtensions = new HashMap<>();
+	protected Map<String, IConfigurationElement> queryExtensionsCache = new ConcurrentHashMap<>();
 
 	/*
 	 * stores references to extended event handlers
 	 */
-	protected HashMap<String, IConfigurationElement> eventHandlerExtensions = new HashMap<>();
+	protected Map<String, IConfigurationElement> eventHandlerExtensionsCache = new ConcurrentHashMap<>();
 
 	/*
-	 * references to prepare extentions
+	 * references to prepare extensions
 	 */
-	protected HashMap<Object, Object> preparationExtensions = new HashMap<>();
+	protected Map<String, IConfigurationElement> preparationExtensionsCache = new ConcurrentHashMap<>();
 
 	/**
 	 * extended item factory
 	 */
-	protected HashMap<String, IConfigurationElement> factories = new HashMap<>();
+	protected Map<String, IConfigurationElement> factoriesCache = new ConcurrentHashMap<>();
 
 	/**
 	 * emitterId to emitter info mapping
 	 */
-	protected HashMap<String, EmitterInfo> emitters = new HashMap<>();
+	protected Map<String, EmitterInfo> emittersCache = new ConcurrentHashMap<>();
 
 	/**
 	 * output format to MIMEType mapping
 	 */
-	protected HashMap<String, String> format2MIMEType = new HashMap<>();
+	protected Map<String, String> format2MIMETypeCache = new HashMap<>();
+
+	protected Map<String, DataExtractionFormatInfo> dataExtractionFormatsCache = new ConcurrentHashMap<>();
 
 	/**
 	 * format to the default emitter id mapping
@@ -122,8 +125,6 @@ public class ExtensionManager {
 		format2DefaultEmitterID.put("pptx", "org.eclipse.birt.report.engine.emitter.pptx");
 		format2DefaultEmitterID.put("xls", "org.eclipse.birt.report.engine.emitter.prototype.excel");
 	}
-
-	protected Map<String, DataExtractionFormatInfo> dataExtractionFormats = new HashMap<>();
 
 	/**
 	 * HTML pagination.
@@ -157,18 +158,7 @@ public class ExtensionManager {
 	 */
 	public static final boolean DEFAULT_NEED_OUTPUT_RESULTSET = false;
 
-	/**
-	 * Dummy constructor
-	 */
 	ExtensionManager() {
-		loadGenerationExtensionDefns();
-		loadPresentationExtensionDefns();
-		loadQueryExtensionDefns();
-		loadEmitterExtensionDefns();
-		loadEventHandlerExtensionDefns();
-		loadPreparationExtensionDefns();
-		loadDataExtractionExtensions();
-		loadExtendedItems();
 	}
 
 	/**
@@ -198,7 +188,7 @@ public class ExtensionManager {
 	 * @return an object that is used for generation time extended item processing
 	 */
 	public IReportItemExecutor createReportItemExecutor(ExecutorManager manager, String itemType) {
-		IConfigurationElement config = (IConfigurationElement) generationExtensions.get(itemType);
+		IConfigurationElement config = getGenerationExtension(itemType);
 		if (config != null) {
 			Object object = createObject(config, "class"); //$NON-NLS-1$
 			if (object instanceof IReportItemExecutor) {
@@ -220,7 +210,7 @@ public class ExtensionManager {
 	 * @return an object that is used for presentation time extended item processing
 	 */
 	public IReportItemPresentation createPresentationItem(String itemType) {
-		IConfigurationElement config = (IConfigurationElement) presentationExtensions.get(itemType);
+		IConfigurationElement config = getPresentationExtension(itemType);
 		if (config != null) {
 			Object object = createObject(config, "class"); //$NON-NLS-1$
 			if (object instanceof IReportItemPresentation) {
@@ -236,7 +226,7 @@ public class ExtensionManager {
 	 *         processing
 	 */
 	public IReportItemQuery createQueryItem(String itemType) {
-		IConfigurationElement config = (IConfigurationElement) queryExtensions.get(itemType);
+		IConfigurationElement config = getQueryExtension(itemType);
 		if (config != null) {
 			Object object = createObject(config, "class"); //$NON-NLS-1$
 			if (object instanceof IReportItemQuery) {
@@ -247,7 +237,7 @@ public class ExtensionManager {
 	}
 
 	public boolean getAllRows(String itemType) {
-		IConfigurationElement config = (IConfigurationElement) queryExtensions.get(itemType);
+		IConfigurationElement config = getQueryExtension(itemType);
 		if (config != null) {
 			return Boolean.parseBoolean(config.getAttribute("getAllRows"));
 		}
@@ -285,7 +275,7 @@ public class ExtensionManager {
 		if (id == null) {
 			return null;
 		}
-		DataExtractionFormatInfo info = dataExtractionFormats.get(id);
+		DataExtractionFormatInfo info = getDataExtractionFormats().get(id);
 		IConfigurationElement config = info.getDataExtractionExtension();
 		if (config != null) {
 			Object object = createObject(config, "class"); //$NON-NLS-1$
@@ -307,7 +297,7 @@ public class ExtensionManager {
 			return null;
 		}
 		IConfigurationElement config = null;
-		Iterator<DataExtractionFormatInfo> extensions = dataExtractionFormats.values().iterator();
+		Iterator<DataExtractionFormatInfo> extensions = getDataExtractionFormats().values().iterator();
 		while (extensions.hasNext()) {
 			DataExtractionFormatInfo info = extensions.next();
 			if (format.equals(info.getFormat())) {
@@ -329,7 +319,7 @@ public class ExtensionManager {
 	 * @return an object that extended items use to handle java event
 	 */
 	public IReportEventHandler createEventHandler(String itemType) {
-		IConfigurationElement config = eventHandlerExtensions.get(itemType);
+		IConfigurationElement config = getEventHandlerExtension(itemType);
 		if (config != null) {
 			Object object = createObject(config, "class"); //$NON-NLS-1$
 			if (object instanceof IReportEventHandler) {
@@ -344,7 +334,7 @@ public class ExtensionManager {
 	 * @return an object that extended items use
 	 */
 	public IReportItemPreparation createPreparationItem(String itemType) {
-		IConfigurationElement config = (IConfigurationElement) preparationExtensions.get(itemType);
+		IConfigurationElement config = getPreparationExtension(itemType);
 		if (config != null) {
 			Object object = createObject(config, "class");
 			if (object instanceof IReportItemPreparation) {
@@ -360,7 +350,7 @@ public class ExtensionManager {
 	 * @return
 	 */
 	public IExtendedItemFactory createExtendedItemFactory(String itemType) {
-		IConfigurationElement config = factories.get(itemType);
+		IConfigurationElement config = getExtendedItem(itemType);
 		if (config != null) {
 			Object object = createObject(config, "class");
 			if (object instanceof IExtendedItemFactory) {
@@ -374,7 +364,7 @@ public class ExtensionManager {
 	 * @return all the emitter extensions
 	 */
 	public Collection<String> getSupportedFormat() {
-		return format2MIMEType.keySet();
+		return getFormat2MIMEType().keySet();
 	}
 
 	/**
@@ -383,6 +373,7 @@ public class ExtensionManager {
 	 * @return all emitter informations
 	 */
 	public EmitterInfo[] getEmitterInfo() {
+		Map<String, EmitterInfo> emitters = getEmitters();
 		EmitterInfo[] infos = new EmitterInfo[emitters.size()];
 		Object[] keys = emitters.keySet().toArray();
 		for (int index = 0, length = keys.length; index < length; index++) {
@@ -415,179 +406,242 @@ public class ExtensionManager {
 	}
 
 	/**
-	 * load report item generation extension definitions
+	 * Load report item generation extension definitions if necessary and get the
+	 * matching one.
 	 */
-	protected void loadGenerationExtensionDefns() {
-		IExtension[] exts = getExtensions(EXTENSION_POINT_GENERATION);
-		if (exts == null) {
-			return;
-		}
-
-		for (int i = 0; i < exts.length; i++) {
-			IConfigurationElement[] configs = exts[i].getConfigurationElements();
-			for (int j = 0; j < configs.length; j++) {
-				String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
-				generationExtensions.put(itemName, configs[j]);
-				logger.log(Level.FINE, "Load generation extension: {0}", itemName); //$NON-NLS-1$
-			}
-		}
-	}
-
-	/**
-	 * load report item presentation extension definitions
-	 */
-	protected void loadPresentationExtensionDefns() {
-		IExtension[] exts = getExtensions(EXTENSION_POINT_PRESENTATION);
-		if (exts == null) {
-			return;
-		}
-		for (int i = 0; i < exts.length; i++) {
-			IConfigurationElement[] configs = exts[i].getConfigurationElements();
-			for (int j = 0; j < configs.length; j++) {
-				String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
-				presentationExtensions.put(itemName, configs[j]);
-				logger.log(Level.FINE, "Load prsentation extension: {0}", itemName); //$NON-NLS-1$
-			}
-		}
-	}
-
-	/**
-	 * load report item query extension definitions
-	 */
-	protected void loadQueryExtensionDefns() {
-		IExtension[] exts = getExtensions(EXTENSION_POINT_QUERY);
-		if (exts == null) {
-			return;
-		}
-		for (int i = 0; i < exts.length; i++) {
-			IConfigurationElement[] configs = exts[i].getConfigurationElements();
-			for (int j = 0; j < configs.length; j++) {
-				String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
-				queryExtensions.put(itemName, configs[j]);
-				logger.log(Level.FINE, "Load query extension: {0}", itemName); //$NON-NLS-1$
-			}
-		}
-	}
-
-	/**
-	 * load report item emitters extension definitions
-	 */
-	protected void loadEmitterExtensionDefns() {
-		IExtension[] exts = getExtensions(EXTENSION_POINT_EMITTERS);
-		if (exts == null) {
-			return;
-		}
-		for (int i = 0; i < exts.length; i++)
-		// loop at emitters level, i.e., fo or html
-		{
-			String namespace = exts[i].getNamespace();
-			IConfigurationElement[] configs = exts[i].getConfigurationElements();
-			for (int j = 0; j < configs.length; j++) // loop at emitter level
-			{
-				String id = configs[j].getAttribute("id"); //$NON-NLS-1$
-				// check if we need to override the existing emitterInfo with
-				// same id.
-				String overridePriority = configs[j].getAttribute("overridePriority");
-				int priority = 0;
-				if (null != overridePriority) {
-					priority = Integer.parseInt(overridePriority);
-				}
-				String format = configs[j].getAttribute("format"); //$NON-NLS-1$
-				String mimeType = configs[j].getAttribute("mimeType"); //$NON-NLS-1$
-				String pagination = configs[j].getAttribute("pagination");
-				String supportedImageFormats = configs[j].getAttribute("supportedImageFormats");
-				if (pagination == null) {
-					pagination = PAGE_BREAK_PAGINATION;
-				}
-				String icon = configs[j].getAttribute("icon");
-				Boolean outDisplayNone = Boolean.valueOf(configs[j].getAttribute("outputDisplayNone"));
-				String fileExtension = configs[j].getAttribute("fileExtension");
-				Boolean isHidden = Boolean.valueOf(configs[j].getAttribute("isHidden"));
-				boolean needOutputResultSet = Boolean.parseBoolean(configs[j].getAttribute("needOutputResultSet"));
-				String isFormatDeprecated = configs[j].getAttribute("isFormatDeprecated");
-				boolean deprecated = false;
-				if (null != isFormatDeprecated) {
-					deprecated = Boolean.parseBoolean(isFormatDeprecated);
-				}
-				if (!Pattern.matches(emitterFormatPattern, format)) {
-					logger.log(Level.SEVERE, "\"" + format
-							+ "\" is an invalid format. A valid format must begin with a letter, the dollar sign \"$\", or the underscore character \"_\". Subsequent characters may be letters, digits, dollar signs, or underscore characters.");
-				} else {
-					EmitterInfo emitterInfo = new EmitterInfo(format, id, pagination, mimeType, icon, namespace,
-							fileExtension, outDisplayNone, isHidden, supportedImageFormats, needOutputResultSet,
-							configs[j]);
-					emitterInfo.setOverridePriority(priority);
-					emitterInfo.setFormatDeprecated(deprecated);
-
-					EmitterInfo existedInfo = (EmitterInfo) emitters.get(id);
-					if (existedInfo != null) {
-						if (existedInfo.getOverridePriority() < priority) {
-							emitters.remove(id);
-							format2MIMEType.put(format, emitterInfo.getMimeType());
-							emitters.put(id, emitterInfo);
+	protected IConfigurationElement getGenerationExtension(String item) {
+		IConfigurationElement result = generationExtensionsCache.get(item);
+		if (result == null) {
+			synchronized (generationExtensionsCache) {
+				if (generationExtensionsCache.isEmpty()) {
+					IExtension[] exts = getExtensions(EXTENSION_POINT_GENERATION);
+					if (exts != null) {
+						for (int i = 0; i < exts.length; i++) {
+							IConfigurationElement[] configs = exts[i].getConfigurationElements();
+							for (int j = 0; j < configs.length; j++) {
+								String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
+								generationExtensionsCache.put(itemName, configs[j]);
+								logger.log(Level.FINE, "Load generation extension: {0}", itemName); //$NON-NLS-1$
+							}
 						}
-					} else {
-						format2MIMEType.put(format, emitterInfo.getMimeType());
-						emitters.put(id, emitterInfo);
 					}
-					logger.log(Level.FINE, "Load {0} emitter {1}", new String[] { format, id }); //$NON-NLS-1$
+				}
+			}
+			result = generationExtensionsCache.get(item);
+		}
+		return result;
+	}
+
+	/**
+	 * Load report item presentation extension definitions if necessary and get the
+	 * matching one.
+	 */
+	protected IConfigurationElement getPresentationExtension(String item) {
+		IConfigurationElement result = presentationExtensionsCache.get(item);
+		if (result == null) {
+			synchronized (presentationExtensionsCache) {
+				if (preparationExtensionsCache.isEmpty()) {
+					IExtension[] exts = getExtensions(EXTENSION_POINT_PRESENTATION);
+					if (exts != null) {
+						for (int i = 0; i < exts.length; i++) {
+							IConfigurationElement[] configs = exts[i].getConfigurationElements();
+							for (int j = 0; j < configs.length; j++) {
+								String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
+								presentationExtensionsCache.put(itemName, configs[j]);
+								logger.log(Level.FINE, "Load prsentation extension: {0}", itemName); //$NON-NLS-1$
+							}
+						}
+					}
+				}
+			}
+			result = presentationExtensionsCache.get(item);
+		}
+		return result;
+	}
+
+	/**
+	 * Load report item query extension definitions if necessary and get the
+	 * matching one.
+	 */
+	protected IConfigurationElement getQueryExtension(String item) {
+		IConfigurationElement result = queryExtensionsCache.get(item);
+		if (result == null) {
+			synchronized (queryExtensionsCache) {
+				if (queryExtensionsCache.isEmpty()) {
+					IExtension[] exts = getExtensions(EXTENSION_POINT_QUERY);
+					if (exts != null) {
+						for (int i = 0; i < exts.length; i++) {
+							IConfigurationElement[] configs = exts[i].getConfigurationElements();
+							for (int j = 0; j < configs.length; j++) {
+								String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
+								queryExtensionsCache.put(itemName, configs[j]);
+								logger.log(Level.FINE, "Load query extension: {0}", itemName); //$NON-NLS-1$
+							}
+						}
+					}
+				}
+			}
+			result = queryExtensionsCache.get(item);
+		}
+		return result;
+	}
+
+	/**
+	 * @return Returns the format to mi
+	 */
+	public Map<String, String> getFormat2MIMEType() {
+		getEmitters();
+		return format2MIMETypeCache;
+	}
+
+	/**
+	 * Get report item emitters extension definitions, loading if necessary.
+	 */
+	protected Map<String, EmitterInfo> getEmitters() {
+		if (emittersCache.isEmpty()) {
+			synchronized (emittersCache) {
+				if (emittersCache.isEmpty()) {
+					IExtension[] exts = getExtensions(EXTENSION_POINT_EMITTERS);
+					if (exts != null) {
+						for (int i = 0; i < exts.length; i++) {
+							String namespace = exts[i].getNamespace();
+							IConfigurationElement[] configs = exts[i].getConfigurationElements();
+							for (int j = 0; j < configs.length; j++) // loop at emitter level
+							{
+								String id = configs[j].getAttribute("id"); //$NON-NLS-1$
+								// check if we need to override the existing emitterInfo with
+								// same id.
+								String overridePriority = configs[j].getAttribute("overridePriority");
+								int priority = 0;
+								if (null != overridePriority) {
+									priority = Integer.parseInt(overridePriority);
+								}
+								String format = configs[j].getAttribute("format"); //$NON-NLS-1$
+								String mimeType = configs[j].getAttribute("mimeType"); //$NON-NLS-1$
+								String pagination = configs[j].getAttribute("pagination");
+								String supportedImageFormats = configs[j].getAttribute("supportedImageFormats");
+								if (pagination == null) {
+									pagination = PAGE_BREAK_PAGINATION;
+								}
+								String icon = configs[j].getAttribute("icon");
+								Boolean outDisplayNone = Boolean.valueOf(configs[j].getAttribute("outputDisplayNone"));
+								String fileExtension = configs[j].getAttribute("fileExtension");
+								Boolean isHidden = Boolean.valueOf(configs[j].getAttribute("isHidden"));
+								boolean needOutputResultSet = Boolean
+										.parseBoolean(configs[j].getAttribute("needOutputResultSet"));
+								String isFormatDeprecated = configs[j].getAttribute("isFormatDeprecated");
+								boolean deprecated = false;
+								if (null != isFormatDeprecated) {
+									deprecated = Boolean.parseBoolean(isFormatDeprecated);
+								}
+								if (!Pattern.matches(emitterFormatPattern, format)) {
+									logger.log(Level.SEVERE, "\"" + format
+											+ "\" is an invalid format. A valid format must begin with a letter, the dollar sign \"$\", or the underscore character \"_\". Subsequent characters may be letters, digits, dollar signs, or underscore characters.");
+								} else {
+									EmitterInfo emitterInfo = new EmitterInfo(format, id, pagination, mimeType, icon,
+											namespace, fileExtension, outDisplayNone, isHidden, supportedImageFormats,
+											needOutputResultSet, configs[j]);
+									emitterInfo.setOverridePriority(priority);
+									emitterInfo.setFormatDeprecated(deprecated);
+
+									EmitterInfo existedInfo = (EmitterInfo) emittersCache.get(id);
+									if (existedInfo != null) {
+										if (existedInfo.getOverridePriority() < priority) {
+											emittersCache.remove(id);
+											format2MIMETypeCache.put(format, emitterInfo.getMimeType());
+											emittersCache.put(id, emitterInfo);
+										}
+									} else {
+										format2MIMETypeCache.put(format, emitterInfo.getMimeType());
+										emittersCache.put(id, emitterInfo);
+									}
+									logger.log(Level.FINE, "Load {0} emitter {1}", new String[] { format, id }); //$NON-NLS-1$
+								}
+							}
+						}
+					}
 				}
 			}
 		}
+		return emittersCache;
 	}
 
 	/*
 	 * load extended event handler definitions
 	 */
-	protected void loadEventHandlerExtensionDefns() {
-		IExtension[] exts = getExtensions(EXTENSION_POINT_EVENTHANDLER);
-		if (exts == null) {
-			return;
-		}
-		for (int i = 0; i < exts.length; i++) {
-			IConfigurationElement[] configs = exts[i].getConfigurationElements();
-			for (int j = 0; j < configs.length; j++) {
-				String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
-				eventHandlerExtensions.put(itemName, configs[j]);
-				logger.log(Level.FINE, "Load reportEventHandler extension: {0}", itemName); //$NON-NLS-1$
+	protected IConfigurationElement getEventHandlerExtension(String item) {
+		IConfigurationElement result = eventHandlerExtensionsCache.get(item);
+		if (result == null) {
+			synchronized (eventHandlerExtensionsCache) {
+				if (eventHandlerExtensionsCache.isEmpty()) {
+					IExtension[] exts = getExtensions(EXTENSION_POINT_EVENTHANDLER);
+					if (exts != null) {
+						for (int i = 0; i < exts.length; i++) {
+							IConfigurationElement[] configs = exts[i].getConfigurationElements();
+							for (int j = 0; j < configs.length; j++) {
+								String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
+								eventHandlerExtensionsCache.put(itemName, configs[j]);
+								logger.log(Level.FINE, "Load reportEventHandler extension: {0}", itemName); //$NON-NLS-1$
+							}
+						}
+					}
+				}
 			}
+			result = eventHandlerExtensionsCache.get(item);
 		}
+		return result;
 	}
 
 	/**
-	 * load prepare extensions
+	 * Load prepare extensions if necessary and get the matching one.
 	 */
-	protected void loadPreparationExtensionDefns() {
-		IExtension[] exts = getExtensions(EXTENSION_POINT_PREPARATION);
-		if (exts == null) {
-			return;
-		}
-		for (int i = 0; i < exts.length; i++) {
-			IConfigurationElement[] configs = exts[i].getConfigurationElements();
-			for (int j = 0; j < configs.length; j++) {
-				String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
-				preparationExtensions.put(itemName, configs[j]);
-				logger.log(Level.FINE, "Load reportItemPrepare extension: {0}", itemName); //$NON-NLS-1$
+	protected IConfigurationElement getPreparationExtension(String item) {
+		IConfigurationElement result = preparationExtensionsCache.get(item);
+		if (result == null) {
+			synchronized (preparationExtensionsCache) {
+				if (preparationExtensionsCache.isEmpty()) {
+					IExtension[] exts = getExtensions(EXTENSION_POINT_PREPARATION);
+					if (exts != null) {
+						for (int i = 0; i < exts.length; i++) {
+							IConfigurationElement[] configs = exts[i].getConfigurationElements();
+							for (int j = 0; j < configs.length; j++) {
+								String itemName = configs[j].getAttribute("name"); //$NON-NLS-1$
+								preparationExtensionsCache.put(itemName, configs[j]);
+								logger.log(Level.FINE, "Load reportItemPrepare extension: {0}", itemName); //$NON-NLS-1$
+							}
+						}
+					}
+				}
 			}
+			result = preparationExtensionsCache.get(item);
 		}
+		return result;
 	}
 
 	/**
-	 * load extended item factories
+	 * Load extended item factories if necessary and get the matching one.
 	 */
-	protected void loadExtendedItems() {
-		IExtension[] exts = getExtensions(EXTENSION_POINT_EXTENDED_ITEM_FACTORY);
-		if (exts == null) {
-			return;
-		}
-		for (int i = 0; i < exts.length; i++) {
-			IConfigurationElement[] configs = exts[i].getConfigurationElements();
-			for (int j = 0; j < configs.length; j++) {
-				String itemName = configs[j].getAttribute("name");
-				factories.put(itemName, configs[j]);
-				logger.log(Level.FINE, "Load extendedItem extension: {0}", itemName);
+	protected IConfigurationElement getExtendedItem(String item) {
+		IConfigurationElement result = factoriesCache.get(item);
+		if (result == null) {
+			synchronized (factoriesCache) {
+				if (factoriesCache.isEmpty()) {
+					IExtension[] exts = getExtensions(EXTENSION_POINT_EXTENDED_ITEM_FACTORY);
+					if (exts != null) {
+						for (int i = 0; i < exts.length; i++) {
+							IConfigurationElement[] configs = exts[i].getConfigurationElements();
+							for (int j = 0; j < configs.length; j++) {
+								String itemName = configs[j].getAttribute("name");
+								factoriesCache.put(itemName, configs[j]);
+								logger.log(Level.FINE, "Load extendedItem extension: {0}", itemName);
+							}
+						}
+					}
+				}
 			}
+			result = factoriesCache.get(item);
 		}
+		return result;
 	}
 
 	private IExtension[] getExtensions(String extensionPoint) {
@@ -604,26 +658,34 @@ public class ExtensionManager {
 
 	/**
 	 * Loads data extraction extension.
+	 *
+	 * @return the map.
 	 */
-	public void loadDataExtractionExtensions() {
-		IExtension[] exts = getExtensions(EXTENSION_POINT_DATAEXTRACTION);
-		if (exts == null) {
-			return;
-		}
-		for (int i = 0; i < exts.length; i++) {
-			IConfigurationElement[] configs = exts[i].getConfigurationElements();
-			for (int j = 0; j < configs.length; j++) {
-				String id = configs[j].getAttribute("id"); //$NON-NLS-1$
-				String format = configs[j].getAttribute("format"); //$NON-NLS-1$
-				String mimeType = configs[j].getAttribute("mimeType"); //$NON-NLS-1$
-				String name = configs[j].getAttribute("name");
-				Boolean isHidden = Boolean.valueOf(configs[j].getAttribute("isHidden"));
-				DataExtractionFormatInfo info = new DataExtractionFormatInfo(id, format, mimeType, name, isHidden,
-						configs[j]);
-				dataExtractionFormats.put(id, info);
-				logger.log(Level.FINE, "Load data extraction extension: {0}", id); //$NON-NLS-1$
+	public Map<String, DataExtractionFormatInfo> getDataExtractionFormats() {
+		if (dataExtractionFormatsCache.isEmpty()) {
+			synchronized (dataExtractionFormatsCache) {
+				if (dataExtractionFormatsCache.isEmpty()) {
+					IExtension[] exts = getExtensions(EXTENSION_POINT_DATAEXTRACTION);
+					if (exts != null) {
+						for (int i = 0; i < exts.length; i++) {
+							IConfigurationElement[] configs = exts[i].getConfigurationElements();
+							for (int j = 0; j < configs.length; j++) {
+								String id = configs[j].getAttribute("id"); //$NON-NLS-1$
+								String format = configs[j].getAttribute("format"); //$NON-NLS-1$
+								String mimeType = configs[j].getAttribute("mimeType"); //$NON-NLS-1$
+								String name = configs[j].getAttribute("name");
+								Boolean isHidden = Boolean.valueOf(configs[j].getAttribute("isHidden"));
+								DataExtractionFormatInfo info = new DataExtractionFormatInfo(id, format, mimeType, name,
+										isHidden, configs[j]);
+								dataExtractionFormatsCache.put(id, info);
+								logger.log(Level.FINE, "Load data extraction extension: {0}", id); //$NON-NLS-1$
+							}
+						}
+					}
+				}
 			}
 		}
+		return dataExtractionFormatsCache;
 	}
 
 	/**
@@ -631,13 +693,7 @@ public class ExtensionManager {
 	 * @return the mime type for the specific format
 	 */
 	public String getMIMEType(String format) {
-		if (format != null) {
-			format = format.toLowerCase();
-		}
-		if (format2MIMEType.containsKey(format)) {
-			return format2MIMEType.get(format);
-		}
-		return null;
+		return format == null ? null : getFormat2MIMEType().get(format.toLowerCase());
 	}
 
 	/**
@@ -646,7 +702,7 @@ public class ExtensionManager {
 	 */
 	public String getPagination(String emitterId) {
 		if (emitterId != null) {
-			EmitterInfo emitterInfo = emitters.get(emitterId);
+			EmitterInfo emitterInfo = getEmitters().get(emitterId);
 			if (emitterInfo != null) {
 				return emitterInfo.getPagination();
 			}
@@ -656,7 +712,7 @@ public class ExtensionManager {
 
 	public Boolean getOutputDisplayNone(String emitterId) {
 		if (emitterId != null) {
-			EmitterInfo emitterInfo = emitters.get(emitterId);
+			EmitterInfo emitterInfo = getEmitters().get(emitterId);
 			if (emitterInfo != null) {
 				return emitterInfo.getOutputDisplayNone();
 			}
@@ -666,7 +722,7 @@ public class ExtensionManager {
 
 	public String getSupportedImageFormats(String emitterId) {
 		if (emitterId != null) {
-			EmitterInfo emitterInfo = emitters.get(emitterId);
+			EmitterInfo emitterInfo = getEmitters().get(emitterId);
 			if (emitterInfo != null) {
 				String supportedImageFormats = emitterInfo.getSupportedImageFormats();
 				if (null != supportedImageFormats) {
@@ -684,12 +740,13 @@ public class ExtensionManager {
 
 	private EmitterInfo getEmitter(String emitterId) {
 		if (emitterId != null) {
-			return emitters.get(emitterId);
+			return getEmitters().get(emitterId);
 		}
 		return null;
 	}
 
 	public DataExtractionFormatInfo[] getDataExtractionExtensionInfo() {
+		Map<String, DataExtractionFormatInfo> dataExtractionFormats = getDataExtractionFormats();
 		int length = dataExtractionFormats.size();
 		DataExtractionFormatInfo[] result = new DataExtractionFormatInfo[length];
 		Iterator iterator = dataExtractionFormats.values().iterator();
@@ -701,7 +758,7 @@ public class ExtensionManager {
 
 	public boolean isValidEmitterID(String id) {
 		boolean isValidEmitterID = false;
-		if (id != null && emitters.containsKey(id)) {
+		if (id != null && getEmitters().containsKey(id)) {
 			isValidEmitterID = true;
 		}
 		return isValidEmitterID;
@@ -734,7 +791,7 @@ public class ExtensionManager {
 	}
 
 	public String getFormat(String emitterId) {
-		EmitterInfo emitterInfo = emitters.get(emitterId);
+		EmitterInfo emitterInfo = getEmitters().get(emitterId);
 		if (emitterInfo != null) {
 			return emitterInfo.getFormat();
 		}
@@ -744,6 +801,7 @@ public class ExtensionManager {
 	public String getEmitterID(String format) {
 		String emitterId = format2DefaultEmitterID.get(format);
 		if (emitterId == null) {
+			Map<String, EmitterInfo> emitters = getEmitters();
 			for (String id : emitters.keySet()) {
 				EmitterInfo emitterInfo = emitters.get(id);
 				if (format.equalsIgnoreCase(emitterInfo.getFormat())) {

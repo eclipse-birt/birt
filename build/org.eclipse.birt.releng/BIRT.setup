@@ -440,7 +440,7 @@
   <setupTask
       xsi:type="setup:VariableTask"
       name="birt.version.4.26"
-      value="4.26">
+      value="latest">
     <choice
         value="latest"
         label="BIRT Latest"/>
@@ -450,6 +450,7 @@
   </setupTask>
   <setupTask
       xsi:type="setup:RedirectionTask"
+      disabled="true"
       sourceURL="${eclipse.latest.p2}"
       targetURL="https://download.eclipse.org/eclipse/updates/4.42-I-builds">
     <description>Redirect the I-Build to the release train for BIRT 4.26</description>
