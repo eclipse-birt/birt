@@ -14,6 +14,7 @@
 
 package org.eclipse.birt.report.designer.internal.ui.views.attributes.provider;
 
+import org.eclipse.birt.report.designer.internal.ui.util.TableColumnSorter;
 import org.eclipse.birt.report.model.api.activity.NotificationEvent;
 
 /**
@@ -22,7 +23,7 @@ import org.eclipse.birt.report.model.api.activity.NotificationEvent;
  *
  *
  */
-public interface ISortingFormProvider extends IDescriptorProvider {
+public interface ISortingFormProvider extends IDescriptorProvider, TableColumnSorter.ISortable {
 
 	/**
 	 * Gets the column Names to show in table.
@@ -122,12 +123,4 @@ public interface ISortingFormProvider extends IDescriptorProvider {
 	boolean isEditEnable();
 
 	boolean isDeleteEnable();
-
-	void setSortingColumnIndex(int index);
-
-	void setSortDirection(int dir);
-
-	int getOriginalIndex(int pos);
-
-	int getShowIndex(int pos);
 }

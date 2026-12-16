@@ -19,6 +19,7 @@ import java.util.List;
 
 import org.eclipse.birt.report.designer.internal.ui.editors.parts.event.IFastConsumerProcessor;
 import org.eclipse.birt.report.designer.internal.ui.swt.custom.FormWidgetFactory;
+import org.eclipse.birt.report.designer.internal.ui.util.FormButtons;
 import org.eclipse.birt.report.designer.internal.ui.util.ModelEventInfo;
 import org.eclipse.birt.report.designer.internal.ui.views.attributes.page.WidgetUtil;
 import org.eclipse.birt.report.designer.internal.ui.views.attributes.provider.AbstractFormHandleProvider;
@@ -183,7 +184,7 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 			}
 
 			if (enabled) {
-				updateArraw();
+				updateArrow();
 			}
 		}
 	}
@@ -202,7 +203,7 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 			}
 
 			if (editable) {
-				updateArraw();
+				updateArrow();
 			}
 		}
 	}
@@ -459,46 +460,14 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 
 	}
 
-	protected void updateArraw() {
+	protected void updateArrow() {
 		if (!((IFormProvider) getDescriptorProvider()).isEditable() || (style == SIMPLE_FUNCTION)) {
 			return;
 		}
-		int selectIndex = table.getSelectionIndex();
-		int min = 0;
-		int max = table.getItemCount() - 1;
-		// if ( !( provider instanceof GroupHandleProvider ) )
-		// {
-		// max--;
-		// }
-
 		if (style != NO_UP_DOWN) {
-
-			if (selectIndex <= 0) {
-				btnUp.setEnabled(false);
-			} else {
-				btnUp.setEnabled(true);
-			}
-			if (selectIndex >= max || (selectIndex == -1)) {
-				btnDown.setEnabled(false);
-				if (selectIndex > max) {
-					btnUp.setEnabled(false);
-				}
-			} else {
-				btnDown.setEnabled(true);
-			}
+			FormButtons.updateMoveButtons(table, btnUp, btnDown);
 		}
-
-		if ((min <= selectIndex) && (selectIndex <= max)) {
-			btnDel.setEnabled(true);
-			if (btnEdit != null) {
-				btnEdit.setEnabled(true);
-			}
-		} else {
-			btnDel.setEnabled(false);
-			if (btnEdit != null) {
-				btnEdit.setEnabled(false);
-			}
-		}
+		FormButtons.updateSelectionButtons(table, btnDel, btnEdit);
 
 		if (getDescriptorProvider() instanceof IFormProvider) {
 			IFormProvider provider = (IFormProvider) getDescriptorProvider();
@@ -877,7 +846,7 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 		if (table.getItemCount() > 0) {
 			table.setSelection(table.getItemCount() - 1);
 		}
-		updateArraw();
+		updateArrow();
 	}
 
 	protected void handleDelSelectEvent() {
@@ -899,7 +868,7 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 		} catch (Exception e1) {
 			WidgetUtil.processError(btnDel.getShell(), e1);
 		}
-		updateArraw();
+		updateArrow();
 	}
 
 	protected void handleTableMouseDoubleClickEvent() {
@@ -913,7 +882,7 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 
 	protected void handleTableSelectEvent() {
 		selectIndex = table.getSelectionIndex();
-		updateArraw();
+		updateArrow();
 	}
 
 	protected void handleTableKeyPressEvent(KeyEvent e) {
@@ -956,7 +925,7 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 
 		selectIndex = oldPos - 1;
 		moveItem(oldPos, oldPos - 1);
-		updateArraw();
+		updateArrow();
 	}
 
 	protected void handleDownSelectEvent() {
@@ -967,7 +936,7 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 
 		selectIndex = oldPos + 1;
 		moveItem(oldPos, oldPos + 1);
-		updateArraw();
+		updateArrow();
 	}
 
 	@Override
@@ -1003,7 +972,7 @@ public class FormPropertyDescriptor extends PropertyDescriptor implements IFastC
 					tableViewer.refresh();
 					table.select(selectIndex);
 					// table.setFocus( );
-					updateArraw();
+					updateArrow();
 					updateBindingParameters();
 				}
 			}

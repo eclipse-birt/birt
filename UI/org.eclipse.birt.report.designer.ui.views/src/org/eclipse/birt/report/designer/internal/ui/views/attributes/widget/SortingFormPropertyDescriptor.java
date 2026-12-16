@@ -19,7 +19,9 @@ import java.util.List;
 
 import org.eclipse.birt.report.designer.internal.ui.editors.parts.event.IFastConsumerProcessor;
 import org.eclipse.birt.report.designer.internal.ui.swt.custom.FormWidgetFactory;
+import org.eclipse.birt.report.designer.internal.ui.util.FormButtons;
 import org.eclipse.birt.report.designer.internal.ui.util.ModelEventInfo;
+import org.eclipse.birt.report.designer.internal.ui.util.TableColumnSorter;
 import org.eclipse.birt.report.designer.internal.ui.views.attributes.page.WidgetUtil;
 import org.eclipse.birt.report.designer.internal.ui.views.attributes.provider.AbstractSortingFormHandleProvider;
 import org.eclipse.birt.report.designer.internal.ui.views.attributes.provider.FilterHandleProvider;
@@ -45,8 +47,6 @@ import org.eclipse.swt.layout.FormLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Event;
-import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 
@@ -153,7 +153,7 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 			}
 
 			if (enabled) {
-				updateArraw();
+				updateArrow();
 			}
 		}
 	}
@@ -168,7 +168,7 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 			}
 
 			if (editable) {
-				updateArraw();
+				updateArrow();
 			}
 		}
 	}
@@ -228,46 +228,6 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 		table.setLinesVisible(true);
 		table.setHeaderVisible(true);
 
-		Listener sortListener = new Listener() {
-
-			@Override
-			public void handleEvent(Event e) {
-				int modelPos = -1;
-				if (table.getSelectionIndex() > -1) {
-					modelPos = ((AbstractSortingFormHandleProvider) getDescriptorProvider())
-							.getOriginalIndex(table.getSelectionIndex());
-				}
-
-				// determine new sort column and direction
-				TableColumn sortColumn = table.getSortColumn();
-				TableColumn currentColumn = (TableColumn) e.widget;
-				int dir = table.getSortDirection();
-				if (sortColumn == currentColumn) {
-					dir = dir == SWT.UP ? SWT.DOWN : SWT.UP;
-				} else {
-					table.setSortColumn(currentColumn);
-					dir = SWT.UP;
-					for (int i = 0; i < table.getColumnCount(); i++) {
-						if (currentColumn == table.getColumn(i)) {
-							((AbstractSortingFormHandleProvider) getDescriptorProvider()).setSortingColumnIndex(i);
-							break;
-						}
-					}
-				}
-				// update data displayed in table
-				((AbstractSortingFormHandleProvider) getDescriptorProvider()).setSortDirection(dir);
-				table.setSortDirection(dir);
-
-				tableViewer.refresh();
-
-				if (modelPos > -1) {
-					table.setSelection(
-							((AbstractSortingFormHandleProvider) getDescriptorProvider()).getShowIndex(modelPos));
-				}
-			}
-
-		};
-
 		String[] columnNames = ((ISortingFormProvider) getDescriptorProvider()).getColumnNames();
 		for (int i = 0; i < columnNames.length; i++) {
 			TableColumn column = new TableColumn(table, SWT.LEFT);
@@ -276,9 +236,10 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 			}
 			column.setText(columnNames[i]);
 			column.setWidth(((ISortingFormProvider) getDescriptorProvider()).getColumnWidths()[i]);
-			column.addListener(SWT.Selection, sortListener);
 		}
 		table.setSortDirection(SWT.UP);
+		TableColumnSorter.install(table, (ISortingFormProvider) getDescriptorProvider(), false,
+				() -> tableViewer.refresh(), this::handleTableSelectEvent);
 
 		table.addKeyListener(new KeyAdapter() {
 
@@ -395,32 +356,14 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 		}
 
 		table.setSelection(((AbstractSortingFormHandleProvider) getDescriptorProvider()).getShowIndex(modelPos));
-
+		handleTableSelectEvent();
 	}
 
-	protected void updateArraw() {
+	protected void updateArrow() {
 		if (!((ISortingFormProvider) getDescriptorProvider()).isEditable() || (style == SIMPLE_FUNCTION)) {
 			return;
 		}
-		int selectIndex = table.getSelectionIndex();
-		int min = 0;
-		int max = table.getItemCount() - 1;
-		// if ( !( provider instanceof GroupHandleProvider ) )
-		// {
-		// max--;
-		// }
-
-		if ((min <= selectIndex) && (selectIndex <= max)) {
-			btnDel.setEnabled(true);
-			if (btnEdit != null) {
-				btnEdit.setEnabled(true);
-			}
-		} else {
-			btnDel.setEnabled(false);
-			if (btnEdit != null) {
-				btnEdit.setEnabled(false);
-			}
-		}
+		FormButtons.updateSelectionButtons(table, btnDel, btnEdit);
 
 		if (getDescriptorProvider() instanceof ISortingFormProvider) {
 			ISortingFormProvider provider = (ISortingFormProvider) getDescriptorProvider();
@@ -679,7 +622,7 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 
 		table.setSelection(
 				((AbstractSortingFormHandleProvider) getDescriptorProvider()).getShowIndex(table.getItemCount() - 1));
-		updateArraw();
+		handleTableSelectEvent();
 	}
 
 	protected void handleDelSelectEvent() {
@@ -701,7 +644,7 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 		} catch (Exception e1) {
 			WidgetUtil.processError(btnDel.getShell(), e1);
 		}
-		updateArraw();
+		updateArrow();
 	}
 
 	protected void handleTableMouseDoubleClickEvent() {
@@ -715,7 +658,7 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 
 	protected void handleTableSelectEvent() {
 		selectIndex = table.getSelectionIndex();
-		updateArraw();
+		updateArrow();
 	}
 
 	protected void handleTableKeyPressEvent(KeyEvent e) {
@@ -783,7 +726,7 @@ public class SortingFormPropertyDescriptor extends PropertyDescriptor implements
 					tableViewer.refresh();
 					table.select(selectIndex);
 					table.setFocus();
-					updateArraw();
+					updateArrow();
 					updateBindingParameters();
 				}
 			}

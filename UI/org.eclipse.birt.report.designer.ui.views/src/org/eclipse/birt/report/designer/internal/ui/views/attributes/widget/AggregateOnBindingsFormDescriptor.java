@@ -116,7 +116,7 @@ public class AggregateOnBindingsFormDescriptor extends DataSetColumnBindingsForm
 		}
 
 		table.setSelection(table.getItemCount() - 1);
-		updateArraw();
+		updateArrow();
 	}
 
 	protected void handleAddMeasureOnSelectEvent() {
@@ -129,7 +129,7 @@ public class AggregateOnBindingsFormDescriptor extends DataSetColumnBindingsForm
 		}
 
 		table.setSelection(table.getItemCount() - 1);
-		updateArraw();
+		updateArrow();
 	}
 
 	/*

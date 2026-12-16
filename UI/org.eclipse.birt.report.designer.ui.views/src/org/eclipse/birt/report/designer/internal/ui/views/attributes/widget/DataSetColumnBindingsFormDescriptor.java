@@ -194,8 +194,8 @@ public class DataSetColumnBindingsFormDescriptor extends SortingFormPropertyDesc
 	}
 
 	@Override
-	protected void updateArraw() {
-		super.updateArraw();
+	protected void updateArrow() {
+		super.updateArrow();
 		if (provider.isEnable() && provider.isEditable()) {
 			if (table.getItemCount() > 0) {
 				btnClear.setEnabled(provider.isClearEnable());

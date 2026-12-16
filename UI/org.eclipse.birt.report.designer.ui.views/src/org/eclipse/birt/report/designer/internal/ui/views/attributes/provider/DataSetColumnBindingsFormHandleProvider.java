@@ -30,6 +30,7 @@ import org.eclipse.birt.report.designer.data.ui.util.DataUtil;
 import org.eclipse.birt.report.designer.internal.ui.dialogs.DataColumnBindingDialog;
 import org.eclipse.birt.report.designer.internal.ui.util.ExceptionHandler;
 import org.eclipse.birt.report.designer.internal.ui.util.ExpressionUtility;
+import org.eclipse.birt.report.designer.internal.ui.util.TableColumnSorter;
 import org.eclipse.birt.report.designer.internal.ui.util.UIUtil;
 import org.eclipse.birt.report.designer.nls.Messages;
 import org.eclipse.birt.report.designer.ui.util.ExceptionUtil;
@@ -361,7 +362,7 @@ public class DataSetColumnBindingsFormHandleProvider extends AbstractDatasetSort
 			}
 
 			Object[] arrays = children.toArray();
-			Arrays.sort(arrays, new BindingComparator());
+			Arrays.sort(arrays, bindingComparator());
 			return arrays;
 		}
 		return new Object[] {};
@@ -375,35 +376,17 @@ public class DataSetColumnBindingsFormHandleProvider extends AbstractDatasetSort
 		}
 
 		Object[] arrays = children.toArray();
-		Arrays.sort(arrays, new BindingComparator());
+		Arrays.sort(arrays, bindingComparator());
 		return children.indexOf(Arrays.asList(arrays).get(pos));
 	}
 
-	private class BindingComparator implements Comparator {
-		@Override
-		public int compare(Object o1, Object o2) {
-			ComputedColumnHandle binding1 = (ComputedColumnHandle) o1;
-			ComputedColumnHandle binding2 = (ComputedColumnHandle) o2;
-
-			int result = 0;
-
-			if (sortingColumnIndex == 0) // Sort by position
-			{
-				Integer col1 = getColumnPosition(binding1);
-				Integer col2 = getColumnPosition(binding2);
-				result = col1.compareTo(col2);
-			} else {
-				String columnText1 = getColumnText(binding1, sortingColumnIndex);
-				String columnText2 = getColumnText(binding2, sortingColumnIndex);
-				result = (columnText1 == null ? "" : columnText1).compareTo((columnText2 == null ? "" //$NON-NLS-1$ //$NON-NLS-2$
-						: columnText2));
-			}
-			if (sortDirection == SWT.UP) {
-				return result;
-			} else {
-				return 0 - result;
-			}
+	private Comparator<Object> bindingComparator() {
+		if (sortingColumnIndex == 0) { // Sort by position
+			Comparator<Object> byPosition = Comparator
+					.comparing(binding -> getColumnPosition((ComputedColumnHandle) binding));
+			return sortDirection == SWT.UP ? byPosition : byPosition.reversed();
 		}
+		return TableColumnSorter.byColumnText(this::getColumnText, sortingColumnIndex, sortDirection);
 	}
 
 	@Override
@@ -686,7 +669,7 @@ public class DataSetColumnBindingsFormHandleProvider extends AbstractDatasetSort
 			return -1;
 		}
 		Object[] arrays = children.toArray();
-		Arrays.sort(arrays, new BindingComparator());
+		Arrays.sort(arrays, bindingComparator());
 		return Arrays.asList(arrays).indexOf(children.get(pos));
 	}
 

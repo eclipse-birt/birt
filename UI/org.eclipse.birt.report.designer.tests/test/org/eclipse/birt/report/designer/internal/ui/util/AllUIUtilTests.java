@@ -28,6 +28,7 @@ public class AllUIUtilTests {
 		// $JUnit-BEGIN$
 		suite.addTestSuite(UIUtilUITest.class);
 		suite.addTestSuite(UIUtilTest.class);
+		suite.addTestSuite(TableColumnSorterTest.class);
 		// $JUnit-END$
 		return suite;
 	}
