@@ -14,6 +14,7 @@
 
 package org.eclipse.birt.report.designer.internal.ui.views.dialogs.provider;
 
+import org.eclipse.birt.report.designer.internal.ui.util.TableColumnSorter;
 import org.eclipse.birt.report.model.api.activity.NotificationEvent;
 
 /**
@@ -22,7 +23,7 @@ import org.eclipse.birt.report.model.api.activity.NotificationEvent;
  *
  *
  */
-public interface ISortingFormHandleProvider {
+public interface ISortingFormHandleProvider extends TableColumnSorter.ISortable {
 
 	/**
 	 * Gets the column Names to show in table.
@@ -115,13 +116,5 @@ public interface ISortingFormHandleProvider {
 	boolean needRefreshed(NotificationEvent event);
 
 	boolean isEditable();
-
-	void setSortingColumnIndex(int index);
-
-	void setSortDirection(int dir);
-
-	int getOriginalIndex(int pos);
-
-	int getShowIndex(int pos);
 
 }

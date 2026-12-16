@@ -19,6 +19,8 @@ import java.util.Iterator;
 import java.util.List;
 
 import org.eclipse.birt.report.designer.core.model.SessionHandleAdapter;
+import org.eclipse.birt.report.designer.internal.ui.util.FormButtons;
+import org.eclipse.birt.report.designer.internal.ui.util.TableColumnSorter.ISortable;
 import org.eclipse.birt.report.designer.internal.ui.util.WidgetUtil;
 import org.eclipse.birt.report.designer.internal.ui.views.dialogs.provider.FilterHandleProvider;
 import org.eclipse.birt.report.designer.internal.ui.views.dialogs.provider.GroupHandleProvider;
@@ -185,7 +187,7 @@ public class FormPage extends Composite implements Listener {
 			}
 
 			if (enabled) {
-				updateArraw();
+				updateArrow();
 			}
 		}
 	}
@@ -204,7 +206,7 @@ public class FormPage extends Composite implements Listener {
 			}
 
 			if (editable) {
-				updateArraw();
+				updateArrow();
 			}
 		}
 	}
@@ -229,7 +231,7 @@ public class FormPage extends Composite implements Listener {
 		tableViewer.setInput(elements);
 		refresh();
 		registerListeners();
-		updateArraw();
+		updateArrow();
 		updateBindingParameters();
 	}
 
@@ -277,8 +279,7 @@ public class FormPage extends Composite implements Listener {
 
 			@Override
 			public void widgetSelected(SelectionEvent e) {
-				selectIndex = table.getSelectionIndex();
-				updateArraw();
+				updateSelection();
 			}
 		});
 		table.addMouseListener(new MouseAdapter() {
@@ -320,7 +321,7 @@ public class FormPage extends Composite implements Listener {
 				} catch (Exception e1) {
 					WidgetUtil.processError(FormPage.this.getShell(), e1);
 				}
-				updateArraw();
+				updateArrow();
 			}
 		});
 		btnAdd = new Button(this, SWT.PUSH);
@@ -347,11 +348,10 @@ public class FormPage extends Composite implements Listener {
 				}
 				if (sucess) {
 					stack.commit();
+					selectModelIndex(table.getItemCount() - 1);
 				} else {
 					stack.rollback();
 				}
-				table.setSelection(table.getItemCount() - 1);
-				updateArraw();
 
 			}
 		});
@@ -388,7 +388,7 @@ public class FormPage extends Composite implements Listener {
 
 					selectIndex = oldPos - 1;
 					moveItem(oldPos, oldPos - 1);
-					updateArraw();
+					updateArrow();
 				}
 			});
 
@@ -406,7 +406,7 @@ public class FormPage extends Composite implements Listener {
 
 					selectIndex = oldPos + 1;
 					moveItem(oldPos, oldPos + 1);
-					updateArraw();
+					updateArrow();
 				}
 			});
 
@@ -433,6 +433,7 @@ public class FormPage extends Composite implements Listener {
 			table.setFocus();
 			return;
 		}
+		int modelPos = getSelectedModelIndex();
 		CommandStack stack = getActionStack();
 		stack.startTrans(Messages.getString("FormPage.Menu.ModifyProperty")); //$NON-NLS-1$
 		if (!provider.doEditItem(pos)) {
@@ -440,50 +441,52 @@ public class FormPage extends Composite implements Listener {
 			return;
 		}
 		stack.commit();
-		table.setSelection(pos);
-
+		selectModelIndex(modelPos);
 	}
 
-	private void updateArraw() {
+	/**
+	 * Returns the model index of the selected row, or -1 for no selection.
+	 *
+	 * @since 4.27
+	 */
+	protected int getSelectedModelIndex() {
+		int pos = table.getSelectionIndex();
+		return provider instanceof ISortable sortable ? sortable.getOriginalIndex(pos) : pos;
+	}
+
+	/**
+	 * Selects a model row in the current display order and updates the selection
+	 * index and buttons.
+	 *
+	 * @since 4.27
+	 */
+	protected void selectModelIndex(int modelPos) {
+		int pos = provider instanceof ISortable sortable ? sortable.getShowIndex(modelPos) : modelPos;
+		table.setSelection(pos);
+		updateSelection();
+	}
+
+	/**
+	 * Updates the saved selection index and buttons after a selection change.
+	 *
+	 * @since 4.27
+	 */
+	protected void updateSelection() {
+		selectIndex = table.getSelectionIndex();
+		updateArrow();
+	}
+
+	/**
+	 * Enables the Up and Down buttons for the selected row.
+	 *
+	 * @since 4.27
+	 */
+	protected void updateArrow() {
 		if (!provider.isEditable() || (style == SIMPLE_FUNCTION)) {
 			return;
 		}
-		int selectIndex = table.getSelectionIndex();
-		int min = 0;
-		int max = table.getItemCount() - 1;
-		// if ( !( provider instanceof GroupHandleProvider ) )
-		// {
-		// max--;
-		// }
-		if (selectIndex <= 0) {
-			btnUp.setEnabled(false);
-		} else {
-			btnUp.setEnabled(true);
-		}
-		if (selectIndex >= max || (selectIndex == -1)) {
-			btnDown.setEnabled(false);
-			if (selectIndex > max) {
-				btnUp.setEnabled(false);
-			}
-		} else {
-			btnDown.setEnabled(true);
-		}
-		if ((min <= selectIndex) && (selectIndex <= max)) {
-			btnDel.setEnabled(true);
-			if (btnEdit != null) {
-				btnEdit.setEnabled(true);
-			}
-		} else {
-			btnDel.setEnabled(false);
-			if (btnEdit != null) {
-				btnEdit.setEnabled(false);
-			}
-		}
-		// if ( this.provider instanceof FilterHandleProvider )
-		// {
-		// btnDown.setEnabled( false );
-		// btnUp.setEnabled( false );
-		// }
+		FormButtons.updateMoveButtons(table, btnUp, btnDown);
+		FormButtons.updateSelectionButtons(table, btnDel, btnEdit);
 	}
 
 	private void updateBindingParameters() {
@@ -716,7 +719,7 @@ public class FormPage extends Composite implements Listener {
 		tableViewer.refresh();
 		table.select(selectIndex);
 		table.setFocus();
-		updateArraw();
+		updateArrow();
 		updateBindingParameters();
 		editableUI(provider.isEditable());
 		title.setText(provider.getTitle());

@@ -16,10 +16,12 @@ package org.eclipse.birt.report.designer.internal.ui.dialogs;
 
 import java.util.List;
 
+import org.eclipse.birt.report.designer.internal.ui.util.TableColumnSorter;
 import org.eclipse.birt.report.designer.internal.ui.util.WidgetUtil;
 import org.eclipse.birt.report.designer.internal.ui.views.dialogs.provider.DataSetColumnBindingsFormHandleProvider;
 import org.eclipse.birt.report.designer.nls.Messages;
 import org.eclipse.birt.report.designer.ui.views.ElementAdapterManager;
+import org.eclipse.birt.report.designer.util.DEUtil;
 import org.eclipse.birt.report.model.api.DesignElementHandle;
 import org.eclipse.birt.report.model.api.ReportElementHandle;
 import org.eclipse.birt.report.model.api.activity.NotificationEvent;
@@ -63,6 +65,7 @@ public class DataSetColumnBindingsFormPage extends FormPage {
 		// Comments this calling because of bug 143398.
 		// createRemoveUnusedColumnButton( );
 		super.createControl();
+		addSortListeners();
 
 		if (((DataSetColumnBindingsFormHandleProvider) provider).canAggregation()) {
 			btnAddAggregateOn = new Button(this, SWT.PUSH);
@@ -97,8 +100,32 @@ public class DataSetColumnBindingsFormPage extends FormPage {
 		fullLayout();
 	}
 
+	/**
+	 * Sorts the bindings when a column header is clicked: ascending, then
+	 * descending, then back to the binding order.
+	 */
+	private void addSortListeners() {
+		TableColumnSorter.install(table, (DataSetColumnBindingsFormHandleProvider) provider, true, this::refresh,
+				this::updateSelection);
+	}
+
+	/**
+	 * Moving a binding up or down only makes sense in the binding order, so the
+	 * buttons are disabled while the table is sorted by a column.
+	 */
+	@Override
+	protected void updateArrow() {
+		super.updateArrow();
+		if (btnUp != null && table.getSortColumn() != null) {
+			btnUp.setEnabled(false);
+			btnDown.setEnabled(false);
+		}
+	}
+
 	protected void handleAddAggregateOnSelectEvent() {
 		int pos = table.getSelectionIndex();
+		int modelPos = getSelectedModelIndex();
+		int itemCount = table.getItemCount();
 		try {
 			((DataSetColumnBindingsFormHandleProvider) provider).addAggregateOn(pos);
 		} catch (Exception e) {
@@ -107,11 +134,13 @@ public class DataSetColumnBindingsFormPage extends FormPage {
 		}
 
 		refresh();
-		table.setSelection(table.getItemCount() - 1);
+		selectModelIndex(table.getItemCount() > itemCount ? table.getItemCount() - 1 : modelPos);
 	}
 
 	protected void handleAddMeasureOnSelectEvent() {
 		int pos = table.getSelectionIndex();
+		int modelPos = getSelectedModelIndex();
+		int itemCount = table.getItemCount();
 		try {
 			((DataSetColumnBindingsFormHandleProvider) provider).addMeasureOn(pos);
 		} catch (Exception e) {
@@ -120,12 +149,14 @@ public class DataSetColumnBindingsFormPage extends FormPage {
 		}
 
 		refresh();
-		table.setSelection(table.getItemCount() - 1);
+		selectModelIndex(table.getItemCount() > itemCount ? table.getItemCount() - 1 : modelPos);
 	}
 
 	protected void handleRefreshSelectEvent() {
+		int modelPos = getSelectedModelIndex();
 		((DataSetColumnBindingsFormHandleProvider) provider).generateAllBindingColumns();
 		refresh();
+		selectModelIndex(modelPos);
 	}
 
 	// Comments this method because of bug 143398.
@@ -250,7 +281,7 @@ public class DataSetColumnBindingsFormPage extends FormPage {
 
 		if (elements.size() > 0) {
 			Object element = elements.get(0);
-			setBindingObject((ReportElementHandle) element);
+			setBindingObject(DEUtil.getBindingHolder((ReportElementHandle) element));
 			fullLayout();
 			checkButtonsEnabled();
 		}

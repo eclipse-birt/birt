@@ -30,6 +30,7 @@ import org.eclipse.birt.report.designer.data.ui.util.DataUtil;
 import org.eclipse.birt.report.designer.internal.ui.dialogs.DataColumnBindingDialog;
 import org.eclipse.birt.report.designer.internal.ui.util.ExceptionHandler;
 import org.eclipse.birt.report.designer.internal.ui.util.ExpressionUtility;
+import org.eclipse.birt.report.designer.internal.ui.util.TableColumnSorter;
 import org.eclipse.birt.report.designer.internal.ui.util.UIUtil;
 import org.eclipse.birt.report.designer.nls.Messages;
 import org.eclipse.birt.report.designer.ui.views.attributes.providers.ChoiceSetFactory;
@@ -55,6 +56,7 @@ import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.viewers.CellEditor;
 import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.widgets.Table;
 
@@ -62,7 +64,7 @@ import org.eclipse.swt.widgets.Table;
  *
  */
 
-public class DataSetColumnBindingsFormHandleProvider implements IFormHandleProvider {
+public class DataSetColumnBindingsFormHandleProvider implements IFormHandleProvider, TableColumnSorter.ISortable {
 
 	protected static final Logger logger = Logger.getLogger(DataSetColumnBindingsFormHandleProvider.class.getName());
 
@@ -242,12 +244,22 @@ public class DataSetColumnBindingsFormHandleProvider implements IFormHandleProvi
 		return false;
 	}
 
+	@Override
 	public int getOriginalIndex(int pos) {
-		return pos;
+		List<Object> bindings = getBindingList();
+		if (pos < 0 || pos >= bindings.size()) {
+			return -1;
+		}
+		return bindings.indexOf(sortBindings(bindings)[pos]);
 	}
 
+	@Override
 	public int getShowIndex(int pos) {
-		return pos;
+		List<Object> bindings = getBindingList();
+		if (pos < 0 || pos >= bindings.size()) {
+			return -1;
+		}
+		return Arrays.asList(sortBindings(bindings)).indexOf(bindings.get(pos));
 	}
 
 	@Override
@@ -330,10 +342,31 @@ public class DataSetColumnBindingsFormHandleProvider implements IFormHandleProvi
 					children.add(iter.next());
 				}
 			}
-			Object[] arrays = children.toArray();
-			return arrays;
+			return sortBindings(children);
 		}
 		return new Object[] {};
+	}
+
+	private List<Object> getBindingList() {
+		List<Object> bindings = new ArrayList<>();
+		if (bindingObject instanceof ReportItemHandle) {
+			for (Iterator<?> iter = ((ReportItemHandle) bindingObject).getColumnBindings().iterator(); iter.hasNext();) {
+				bindings.add(iter.next());
+			}
+		}
+		return bindings;
+	}
+
+	/**
+	 * Returns the bindings in display order: by the clicked column, or in model
+	 * order when no column is sorted.
+	 */
+	private Object[] sortBindings(List<?> bindings) {
+		Object[] sorted = bindings.toArray();
+		if (sortingColumnIndex >= 0) {
+			Arrays.sort(sorted, TableColumnSorter.byColumnText(this::getColumnText, sortingColumnIndex, sortDirection));
+		}
+		return sorted;
 	}
 
 	@Override
@@ -605,10 +638,18 @@ public class DataSetColumnBindingsFormHandleProvider implements IFormHandleProvi
 		return SessionHandleAdapter.getInstance().getCommandStack();
 	}
 
+	private int sortingColumnIndex = -1;
+
+	@Override
 	public void setSortingColumnIndex(int index) {
+		this.sortingColumnIndex = index;
 	}
 
+	private int sortDirection = SWT.UP;
+
+	@Override
 	public void setSortDirection(int dir) {
+		this.sortDirection = dir;
 	}
 
 	@Override
