@@ -18,16 +18,22 @@ import java.awt.Color;
 import java.awt.HeadlessException;
 import java.awt.Toolkit;
 import java.util.HashMap;
+import java.util.function.ToIntBiFunction;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.eclipse.birt.report.engine.content.ICellContent;
+import org.eclipse.birt.report.engine.content.IColumn;
 import org.eclipse.birt.report.engine.content.IContent;
+import org.eclipse.birt.report.engine.content.IElement;
 import org.eclipse.birt.report.engine.content.IImageContent;
 import org.eclipse.birt.report.engine.content.IPageContent;
 import org.eclipse.birt.report.engine.content.IReportContent;
+import org.eclipse.birt.report.engine.content.IRowContent;
 import org.eclipse.birt.report.engine.content.IStyle;
+import org.eclipse.birt.report.engine.content.ITableContent;
 import org.eclipse.birt.report.engine.css.engine.StyleConstants;
 import org.eclipse.birt.report.engine.css.engine.value.FloatValue;
 import org.eclipse.birt.report.engine.css.engine.value.RGBColorValue;
@@ -543,6 +549,192 @@ public class PropertyUtil {
 			logger.log(Level.WARNING, e.getLocalizedMessage());
 			return -1;
 		}
+	}
+
+	/**
+	 * Returns the image container's height in thousandths of a point, using the
+	 * actual preceding rows and cells when available, or -1 if unknown.
+	 *
+	 * @since 4.27
+	 */
+	public static int getImageContainerHeight(IImageContent image, int renderOptionDpi, CellBorderContext borders) {
+		return getImageContainerHeight(image, renderOptionDpi,
+				(cell, height) -> getCellContentHeight(cell, height, renderOptionDpi, borders));
+	}
+
+	/**
+	 * Allows the renderer to supply the actual cell content height when its layout is available.
+	 *
+	 * @since 4.27
+	 */
+	public static int getImageContainerHeight(IImageContent image, int renderOptionDpi,
+			ToIntBiFunction<ICellContent, Integer> cellContentHeight) {
+		return getContainerHeight(image, renderOptionDpi, cellContentHeight);
+	}
+
+	private static int getContainerHeight(IContent content, int renderOptionDpi,
+			ToIntBiFunction<ICellContent, Integer> cellContentHeight) {
+		IElement heightContainer = content instanceof IRowContent row ? row.getTable() : content.getParent();
+		if (!(heightContainer instanceof IContent container)) {
+			return -1;
+		}
+		IContent heightOwner = container;
+		DimensionType height = heightOwner.getHeight();
+		if (height == null && container instanceof ICellContent cell && cell.getRowSpan() == 1
+				&& cell.getParent() instanceof IContent row) {
+			heightOwner = row;
+			height = row.getHeight();
+		}
+		if (height == null) {
+			return -1;
+		}
+		int referenceHeight = DimensionType.UNITS_PERCENTAGE.equals(height.getUnits())
+				? getContainerHeight(heightOwner, renderOptionDpi, cellContentHeight) : -1;
+		int resolvedHeight = getImageDimensionValue(heightOwner, height, renderOptionDpi, referenceHeight);
+		if (resolvedHeight >= 0 && container instanceof ICellContent cell) {
+			resolvedHeight = cellContentHeight.applyAsInt(cell, resolvedHeight);
+		}
+		return resolvedHeight;
+	}
+
+	/**
+	 * Returns the height available inside a cell's specified height and insets.
+	 *
+	 * @since 4.27
+	 */
+	public static int getCellContentHeight(ICellContent cell, int height, int renderOptionDpi) {
+		return getCellContentHeight(cell, height, renderOptionDpi, null);
+	}
+
+	/**
+	 * Resolves the available cell height using the rendered neighboring contents.
+	 *
+	 * @since 4.27
+	 */
+	public static int getCellContentHeight(ICellContent cell, int height, int renderOptionDpi, CellBorderContext borders) {
+		return getCellContentHeight(cell, height, getSpecifiedWidth(cell, renderOptionDpi, borders), renderOptionDpi,
+				borders);
+	}
+
+	/**
+	 * Resolves the available cell height with its known width and rendered neighbors.
+	 *
+	 * @since 4.27
+	 */
+	public static int getCellContentHeight(ICellContent cell, int height, int width, int renderOptionDpi,
+			CellBorderContext borderContext) {
+		int contentHeight = subtractInsets(cell, height, width, renderOptionDpi, StyleConstants.STYLE_PADDING_TOP,
+				StyleConstants.STYLE_PADDING_BOTTOM);
+		if (contentHeight < 0) {
+			return -1;
+		}
+		CellBorderResolver borders = new CellBorderResolver(cell, borderContext);
+		return Math.max(0, contentHeight - borders.getVerticalBorderWidth(true) - borders.getVerticalBorderWidth(false));
+	}
+
+	/**
+	 * Returns the resolved vertical border width for the cell.
+	 *
+	 * @since 4.27
+	 */
+	public static int getCellBorderWidth(ICellContent cell, boolean top) {
+		return new CellBorderResolver(cell, null).getVerticalBorderWidth(top);
+	}
+
+	/**
+	 * Returns the available container width in thousandths of a point using the
+	 * rendered neighboring cells when available, or -1 if unknown.
+	 *
+	 * @since 4.27
+	 */
+	public static int getImageContainerWidth(IImageContent image, int renderOptionDpi, CellBorderContext borders) {
+		if (!(image.getParent() instanceof IContent container)) {
+			return -1;
+		}
+		return getContentWidth(container, renderOptionDpi, borders);
+	}
+
+	/**
+	 * Returns the height available to the image itself after its vertical insets,
+	 * or -1 if the insets cannot be resolved.
+	 *
+	 * @since 4.27
+	 */
+	public static int getImageContentHeight(IImageContent image, int height, int width, int renderOptionDpi) {
+		return subtractInsets(image, height, width, renderOptionDpi, StyleConstants.STYLE_MARGIN_TOP,
+				StyleConstants.STYLE_MARGIN_BOTTOM, StyleConstants.STYLE_PADDING_TOP, StyleConstants.STYLE_PADDING_BOTTOM,
+				StyleConstants.STYLE_BORDER_TOP_WIDTH, StyleConstants.STYLE_BORDER_BOTTOM_WIDTH);
+	}
+
+	/**
+	 * Returns the width available for the image after its horizontal insets.
+	 *
+	 * @since 4.27
+	 */
+	public static int getImageContentWidth(IImageContent image, int width, int renderOptionDpi) {
+		return subtractInsets(image, width, width, renderOptionDpi, StyleConstants.STYLE_MARGIN_LEFT,
+				StyleConstants.STYLE_MARGIN_RIGHT, StyleConstants.STYLE_PADDING_LEFT, StyleConstants.STYLE_PADDING_RIGHT,
+				StyleConstants.STYLE_BORDER_LEFT_WIDTH, StyleConstants.STYLE_BORDER_RIGHT_WIDTH);
+	}
+
+	private static int getContentWidth(IContent container, int renderOptionDpi, CellBorderContext borderContext) {
+		int width = getSpecifiedWidth(container, renderOptionDpi, borderContext);
+		if (width >= 0 && container instanceof ICellContent cell) {
+			width = subtractInsets(cell, width, width, renderOptionDpi, StyleConstants.STYLE_PADDING_LEFT,
+					StyleConstants.STYLE_PADDING_RIGHT);
+			if (width >= 0) {
+				CellBorderResolver borders = new CellBorderResolver(cell, borderContext);
+				width = Math.max(0,
+						width - borders.getHorizontalBorderWidth(true) - borders.getHorizontalBorderWidth(false));
+			}
+		}
+		return width;
+	}
+
+	private static int getSpecifiedWidth(IContent content, int renderOptionDpi, CellBorderContext borderContext) {
+		if (content instanceof ICellContent cell && cell.getParent() instanceof IRowContent row) {
+			ITableContent table = row.getTable();
+			if (table == null || cell.getColumn() < 0 || cell.getColSpan() < 1
+					|| cell.getColumn() + cell.getColSpan() > table.getColumnCount()) {
+				return -1;
+			}
+			int tableWidth = getSpecifiedWidth(table, renderOptionDpi, borderContext);
+			int width = 0;
+			for (int i = cell.getColumn(); i < cell.getColumn() + cell.getColSpan(); i++) {
+				IColumn column = table.getColumn(i);
+				int columnWidth = column == null ? -1
+						: getImageDimensionValue(content, column.getWidth(), renderOptionDpi, tableWidth);
+				if (columnWidth < 0) {
+					return -1;
+				}
+				width += columnWidth;
+			}
+			return width;
+		}
+		DimensionType width = content.getWidth();
+		int referenceWidth = -1;
+		if (width != null && DimensionType.UNITS_PERCENTAGE.equals(width.getUnits())
+				&& content.getParent() instanceof IContent parent) {
+			referenceWidth = getContentWidth(parent, renderOptionDpi, borderContext);
+		}
+		return getImageDimensionValue(content, width, renderOptionDpi, referenceWidth);
+	}
+
+	private static int subtractInsets(IContent content, int length, int width, int renderOptionDpi, int... properties) {
+		IStyle style = content.getComputedStyle();
+		if (style == null) {
+			return length;
+		}
+		int dpi = getRenderDpi(content, renderOptionDpi);
+		for (int property : properties) {
+			CSSValue value = style.getProperty(property);
+			if (width < 0 && value instanceof FloatValue dimension
+					&& dimension.getPrimitiveType() == CSSPrimitiveValue.CSS_PERCENTAGE) {
+				return -1;
+			}
+			length -= Math.max(0, getDimensionValue(value, dpi, width));
+		}
+		return Math.max(0, length);
 	}
 
 	/**

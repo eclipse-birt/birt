@@ -85,6 +85,7 @@ import org.eclipse.birt.report.engine.layout.pdf.font.FontSplitter;
 import org.eclipse.birt.report.engine.layout.pdf.text.BidiSplitter;
 import org.eclipse.birt.report.engine.layout.pdf.text.Chunk;
 import org.eclipse.birt.report.engine.layout.pdf.text.LineBreakChunk;
+import org.eclipse.birt.report.engine.layout.pdf.util.CellBorderContext;
 import org.eclipse.birt.report.engine.layout.pdf.util.PropertyUtil;
 import org.eclipse.birt.report.engine.presentation.ContentEmitterVisitor;
 import org.eclipse.birt.report.engine.util.FlashFile;
@@ -183,6 +184,7 @@ public abstract class AbstractEmitterImpl {
 	protected IWordWriter wordWriter = null;
 
 	protected EmitterContext context = null;
+	private final CellBorderContext cellBorders = new CellBorderContext();
 
 	protected IPageContent previousPage = null;
 
@@ -648,6 +650,7 @@ public abstract class AbstractEmitterImpl {
 	 */
 	public void startRow(IRowContent row) {
 		if (!isHidden(row)) {
+			cellBorders.startRow(row);
 			writeBookmark(row);
 			rowFilledFlag = false;
 			boolean isHeader = false;
@@ -686,6 +689,7 @@ public abstract class AbstractEmitterImpl {
 	 * @param cell cell content
 	 */
 	public void startCell(ICellContent cell) {
+		cellBorders.startCell(cell);
 		rowFilledFlag = true;
 		context.startCell();
 		writeBookmark(cell);
@@ -894,6 +898,7 @@ public abstract class AbstractEmitterImpl {
 	 * @param table table content
 	 */
 	public void startTable(ITableContent table) {
+		cellBorders.startTable();
 		adjustInline();
 		styles.push(table.getComputedStyle());
 
@@ -1124,7 +1129,25 @@ public abstract class AbstractEmitterImpl {
 		
 		double width = WordUtil.convertImageSize(image.getWidth(), referenceWidth, reportDpi);
 		double height = WordUtil.convertImageSize(image.getHeight(), referenceHeight, reportDpi);
-		double fitReferenceWidth = WordUtil.convertImageSize(null, referenceWidth, reportDpi);
+		double fitReferenceWidth = WordUtil.twipToPt(context.getCurrentWidth());
+		if (image.isFitToContainer() && image.getWidth() != null
+				&& DimensionType.UNITS_PERCENTAGE.equalsIgnoreCase(image.getWidth().getUnits())) {
+			width = fitReferenceWidth * image.getWidth().getMeasure() / 100;
+		}
+		boolean percentageHeight = image.getHeight() != null
+				&& DimensionType.UNITS_PERCENTAGE.equalsIgnoreCase(image.getHeight().getUnits());
+		int containerHeight = image.isFitToContainer() && percentageHeight
+				? PropertyUtil.getImageContainerHeight(image, reportDpi, (cell, cellHeight) -> {
+					if (cell == image.getParent()) {
+						int cellWidth = context.getCellWidth(cell.getColumn(), cell.getColSpan()) * 50;
+						return PropertyUtil.getCellContentHeight(cell, cellHeight, cellWidth, reportDpi, cellBorders);
+					}
+					return PropertyUtil.getCellContentHeight(cell, cellHeight, reportDpi, cellBorders);
+				}) : -1;
+		double fitReferenceHeight = containerHeight / 1000.0;
+		if (containerHeight >= 0) {
+			height = fitReferenceHeight * image.getHeight().getMeasure() / 100;
+		}
 		context.addContainer(false);
 
 		if (FlashFile.isFlash(mimeType, uri, extension)) {
@@ -1154,20 +1177,22 @@ public abstract class AbstractEmitterImpl {
 						PropertyUtil.getImageDpi(image, imageFileHeightDpi, 0));
 				width = WordUtil.convertImageSize(image.getWidth(), imageInfo.getWidth(),
 						PropertyUtil.getImageDpi(image, imageFileWidthDpi, 0));
-			} else if (image.getWidth() == null) {
-				float scale = ((float) imageInfo.getHeight()) / ((float) imageInfo.getWidth());
-				width = height / scale;
-			} else if (image.getHeight() == null) {
-				float scale = ((float) imageInfo.getHeight()) / ((float) imageInfo.getWidth());
-				height = width * scale;
 			}
-			if (image.getWidth() != null && DimensionType.UNITS_PERCENTAGE.equalsIgnoreCase(image.getWidth().getUnits())) {
+			if (!image.isFitToContainer() && image.getWidth() != null
+					&& DimensionType.UNITS_PERCENTAGE.equalsIgnoreCase(image.getWidth().getUnits())) {
 				referenceWidth = imageInfo.getWidth();
-				width = WordUtil.convertImageSize(image.getWidth(), referenceWidth,	PropertyUtil.getImageDpi(image, imageFileWidthDpi, 0));
+				width = WordUtil.convertImageSize(image.getWidth(), referenceWidth,
+						PropertyUtil.getImageDpi(image, imageFileWidthDpi, 0));
 			}
-			if (image.getHeight() != null && DimensionType.UNITS_PERCENTAGE.equalsIgnoreCase(image.getHeight().getUnits())) {
+			if (percentageHeight && containerHeight < 0) {
 				referenceHeight = imageInfo.getHeight();
-				height = WordUtil.convertImageSize(image.getHeight(), referenceHeight, PropertyUtil.getImageDpi(image, imageFileHeightDpi, 0));
+				height = WordUtil.convertImageSize(image.getHeight(), referenceHeight,
+						PropertyUtil.getImageDpi(image, imageFileHeightDpi, 0));
+			}
+			if (image.getWidth() == null && image.getHeight() != null && imageInfo.getHeight() > 0) {
+				width = height * imageInfo.getWidth() / imageInfo.getHeight();
+			} else if (image.getHeight() == null && image.getWidth() != null && imageInfo.getWidth() > 0) {
+				height = width * imageInfo.getHeight() / imageInfo.getWidth();
 			}
 			if (image.getWidth() == null && width == 0 && height > 0) {
 				width = height;
@@ -1177,11 +1202,16 @@ public abstract class AbstractEmitterImpl {
 			}
 
 			// fit image to the container
-			if (image.isFitToContainer() && width > 0 && fitReferenceWidth > 0 && width > fitReferenceWidth) {
-				double ratio = fitReferenceWidth / width;
-				double recalcHeight = height * ratio;
-				width = fitReferenceWidth;
-				height = recalcHeight;
+			if (image.isFitToContainer()) {
+				double ratio = 1;
+				if (width > 0 && fitReferenceWidth > 0) {
+					ratio = Math.min(ratio, fitReferenceWidth / width);
+				}
+				if (height > 0 && fitReferenceHeight >= 0) {
+					ratio = Math.min(ratio, fitReferenceHeight / height);
+				}
+				width *= ratio;
+				height *= ratio;
 			}
 			
 			writeBookmark(image);
@@ -1195,6 +1225,7 @@ public abstract class AbstractEmitterImpl {
 	}
 
 	protected void endTable() {
+		cellBorders.endTable();
 		context.addContainer(true);
 		if (!styles.isEmpty()) {
 			styles.pop();
