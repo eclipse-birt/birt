@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2006 Inetsoft Technology Corp.
+ * Copyright (c) 2006, 2026 Inetsoft Technology Corp.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License 2.0 which is available at
@@ -81,12 +81,24 @@ public class BodyWriter extends AbstractOdfWriter implements IOdtWriter {
 
 		int imageId = getImageID();
 		openHyperlink(hyper, "draw");
-		drawImage(imageUrl, null, null, null, height, width, style, altText, null, imageId);
+		drawImage(imageUrl, null, null, null, height, width, style, altText, null, imageId, getAnchorType(inlineFlag));
 		closeHyperlink(hyper, "draw");
 
 		if (inlineFlag == InlineFlag.BLOCK) {
 			writer.closeTag("text:p");
 		}
+	}
+
+	/**
+	 *
+	 * @param inlineFlag the display of the image in the report
+	 * @return the ODF anchor type for the image frame
+	 */
+	private static String getAnchorType(InlineFlag inlineFlag) {
+		if (inlineFlag == InlineFlag.FIRST_INLINE || inlineFlag == InlineFlag.MIDDLE_INLINE) {
+			return "as-char";
+		}
+		return "paragraph";
 	}
 
 	@Override

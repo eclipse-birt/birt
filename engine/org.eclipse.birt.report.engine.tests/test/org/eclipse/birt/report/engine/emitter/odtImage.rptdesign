@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report xmlns="http://www.eclipse.org/birt/2005/design" version="3.2.27" id="1">
+    <text-property name="title">ODT Image Anchor Report</text-property>
+    <property name="units">in</property>
+    <page-setup>
+        <simple-master-page name="Simple MasterPage" id="2"/>
+    </page-setup>
+    <body>
+        <image id="3">
+            <property name="display">block</property>
+            <property name="height">0.5in</property>
+            <property name="width">0.5in</property>
+            <property name="source">embed</property>
+            <property name="imageName">pixel.png</property>
+            <text-property name="altText">block image</text-property>
+        </image>
+        <image id="4">
+            <property name="display">inline</property>
+            <property name="height">0.5in</property>
+            <property name="width">0.5in</property>
+            <property name="source">embed</property>
+            <property name="imageName">pixel.png</property>
+            <text-property name="altText">inline image</text-property>
+        </image>
+    </body>
+    <list-property name="images">
+        <structure>
+            <property name="name">pixel.png</property>
+            <property name="type">image/png</property>
+            <property name="data">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC</property>
+        </structure>
+    </list-property>
+</report>

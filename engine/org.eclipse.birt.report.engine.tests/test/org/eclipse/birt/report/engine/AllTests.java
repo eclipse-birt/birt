@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2004, 2011 Actuate Corporation.
+ * Copyright (c) 2004, 2026 Actuate Corporation.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License 2.0 which is available at
@@ -101,6 +101,7 @@ public class AllTests {
 		suite.addTestSuite(org.eclipse.birt.report.engine.emitter.XMLWriterTest.class);
 		suite.addTestSuite(org.eclipse.birt.report.engine.emitter.HTMLClientInitializeTest.class);
 		suite.addTestSuite(org.eclipse.birt.report.engine.emitter.WebpImageTest.class);
+		suite.addTestSuite(org.eclipse.birt.report.engine.emitter.OdtImageTest.class);
 		suite.addTestSuite(org.eclipse.birt.report.engine.executor.buffermgr.TableTest.class);
 		suite.addTestSuite(org.eclipse.birt.report.engine.executor.css.CssParserTest.class);
 		suite.addTestSuite(org.eclipse.birt.report.engine.executor.css.HTMLProcessorTest.class);
