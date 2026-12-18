@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2010 Actuate Corporation.
+ * Copyright (c) 2010, 2026 Actuate Corporation.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License 2.0 which is available at
@@ -277,6 +277,21 @@ public class AbstractOdfWriter implements IOdfWriter {
 	 */
 	protected void drawImage(String imageUrl, byte[] imageData, Double positionX, Double positionY, double height,
 			double width, StyleEntry style, String altText, String layer, int imageId) {
+		drawImage(imageUrl, imageData, positionX, positionY, height, width, style, altText, layer, imageId,
+				"paragraph");
+	}
+
+	/**
+	 * Draws an image frame with the given anchor type
+	 *
+	 * @param anchorType the ODF text:anchor-type of the frame, for example
+	 *                   "paragraph" or "as-char"
+	 *
+	 * @since 4.27
+	 *
+	 */
+	protected void drawImage(String imageUrl, byte[] imageData, Double positionX, Double positionY, double height,
+			double width, StyleEntry style, String altText, String layer, int imageId, String anchorType) {
 		writer.openTag("draw:frame");
 		if (style != null) {
 			writer.attribute("draw:style-name", style.getName());
@@ -287,7 +302,7 @@ public class AbstractOdfWriter implements IOdfWriter {
 		}
 
 		writer.attribute("draw:name", "Image" + imageId);
-		writer.attribute("text:anchor-type", "paragraph");
+		writer.attribute("text:anchor-type", anchorType);
 		writer.attribute("svg:width", width + "in");
 		writer.attribute("svg:height", height + "in");
 
