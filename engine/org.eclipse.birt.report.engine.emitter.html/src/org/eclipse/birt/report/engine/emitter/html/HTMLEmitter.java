@@ -13,8 +13,10 @@
 
 package org.eclipse.birt.report.engine.emitter.html;
 
+import java.io.IOException;
 import java.util.Stack;
 
+import org.eclipse.birt.report.engine.api.ImageSize;
 import org.eclipse.birt.report.engine.content.ICellContent;
 import org.eclipse.birt.report.engine.content.IColumn;
 import org.eclipse.birt.report.engine.content.IContainerContent;
@@ -30,10 +32,14 @@ import org.eclipse.birt.report.engine.css.engine.StyleConstants;
 import org.eclipse.birt.report.engine.css.engine.value.birt.BIRTValueConstants;
 import org.eclipse.birt.report.engine.css.engine.value.css.CSSConstants;
 import org.eclipse.birt.report.engine.css.engine.value.css.CSSValueConstants;
+import org.eclipse.birt.report.engine.emitter.EmitterUtil;
 import org.eclipse.birt.report.engine.emitter.HTMLTags;
 import org.eclipse.birt.report.engine.emitter.HTMLWriter;
 import org.eclipse.birt.report.engine.emitter.html.util.HTMLEmitterUtil;
 import org.eclipse.birt.report.engine.ir.DimensionType;
+import org.eclipse.birt.report.engine.layout.emitter.Image;
+import org.eclipse.birt.report.engine.layout.pdf.util.CellBorderContext;
+import org.eclipse.birt.report.engine.layout.pdf.util.PropertyUtil;
 import org.eclipse.birt.report.model.api.elements.DesignChoiceConstants;
 import org.w3c.dom.css.CSSValue;
 
@@ -254,6 +260,105 @@ public abstract class HTMLEmitter {
 	 */
 	public void buildSize(StringBuffer content, String name, DimensionType value) {
 		buildSize(content, name, value, null);
+	}
+
+	/**
+	 * Resolves the image dimensions used by both HTML rendering modes.
+	 *
+	 * @since 4.27
+	 */
+	protected DimensionType[] getImageDimensions(IImageContent image) {
+		DimensionType width = image.getWidth();
+		DimensionType height = image.getHeight();
+		boolean percentageWidth = width != null && DimensionType.UNITS_PERCENTAGE.equals(width.getUnits());
+		boolean percentageHeight = height != null && DimensionType.UNITS_PERCENTAGE.equals(height.getUnits());
+		boolean fit = image.isFitToContainer();
+		CellBorderContext borders = reportEmitter == null ? null : reportEmitter.getCellBorderContext();
+		int containerHeight = fit && percentageHeight
+				? PropertyUtil.getImageContainerHeight(image, PropertyUtil.DEFAULT_DPI, borders) : -1;
+		int containerWidth = fit && (percentageWidth || percentageHeight)
+				? PropertyUtil.getImageContainerWidth(image, PropertyUtil.DEFAULT_DPI, borders) : -1;
+		int availableWidth = containerWidth < 0 ? -1
+				: PropertyUtil.getImageContentWidth(image, containerWidth, PropertyUtil.DEFAULT_DPI);
+		if (containerHeight >= 0) {
+			containerHeight = PropertyUtil.getImageContentHeight(image, containerHeight, containerWidth,
+					PropertyUtil.DEFAULT_DPI);
+		}
+
+		if ((!fit && percentageWidth) || (percentageHeight && containerHeight < 0)) {
+			ImageSize rawSize = getIntrinsicImageSize(image);
+			if (rawSize != null) {
+				if (!fit && percentageWidth) {
+					width = new DimensionType(rawSize.getWidth() * width.getMeasure() / 100, DimensionType.UNITS_PX);
+				}
+				if (percentageHeight && containerHeight < 0) {
+					if (fit && width == null) {
+						// infer the automatic width so that the fit below scales both dimensions
+						width = new DimensionType(rawSize.getWidth() * height.getMeasure() / 100, DimensionType.UNITS_PX);
+					}
+					height = new DimensionType(rawSize.getHeight() * height.getMeasure() / 100, DimensionType.UNITS_PX);
+				}
+			}
+		}
+		if (fit && percentageWidth && availableWidth >= 0 && containerWidth > 0) {
+			// CSS resolves the percentage against the cell; the layout engine resolves it against the width
+			// left by the image's own insets, so express that width as a percentage of the cell
+			width = new DimensionType(width.getMeasure() * availableWidth / containerWidth,
+					DimensionType.UNITS_PERCENTAGE);
+		}
+		double scale = 1;
+		// a known container width is checked below, where negative margins can allow more than 100%
+		if (fit && percentageWidth && containerWidth <= 0 && width.getMeasure() > 100) {
+			scale = 100 / width.getMeasure();
+		}
+		if (containerHeight >= 0) {
+			// A CSS percentage height is not resolved against a table row's height.
+			double measure = height.getMeasure();
+			if (measure > 100) {
+				scale = Math.min(scale, 100 / measure);
+			}
+			height = new DimensionType(containerHeight / 1000.0 * measure / 100, DimensionType.UNITS_PT);
+			if (width == null) {
+				ImageSize rawSize = getIntrinsicImageSize(image);
+				if (rawSize != null) {
+					width = new DimensionType(height.getMeasure() * rawSize.getWidth() / rawSize.getHeight(),
+							DimensionType.UNITS_PT);
+				}
+			}
+		}
+		// a percentage height that falls back to the intrinsic height is scaled together with the width
+		if (fit && width != null && (percentageWidth || percentageHeight) && availableWidth >= 0) {
+			int specifiedWidth = PropertyUtil.getImageDimensionValue(image, width, PropertyUtil.DEFAULT_DPI,
+					containerWidth);
+			if (specifiedWidth > availableWidth) {
+				scale = Math.min(scale, (double) availableWidth / specifiedWidth);
+			}
+		}
+		if (scale < 1) {
+			if (width != null) {
+				width = new DimensionType(width.getMeasure() * scale, width.getUnits());
+			}
+			if (height != null) {
+				height = new DimensionType(height.getMeasure() * scale, height.getUnits());
+			}
+		}
+		return new DimensionType[] { width, height };
+	}
+
+	private ImageSize getIntrinsicImageSize(IImageContent image) {
+		ImageSize rawSize = image.getImageRawSize();
+		if (rawSize != null && rawSize.getWidth() > 0 && rawSize.getHeight() > 0) {
+			return rawSize;
+		}
+		try {
+			Image imageInfo = EmitterUtil.parseImage(image.getData(), image.getMIMEType(), image.getExtension());
+			if (imageInfo != null && imageInfo.getData() != null && imageInfo.getWidth() > 0 && imageInfo.getHeight() > 0) {
+				return new ImageSize(DimensionType.UNITS_PX, imageInfo.getWidth(), imageInfo.getHeight());
+			}
+		} catch (IOException | RuntimeException e) {
+			// The browser can still render images with unknown intrinsic dimensions.
+		}
+		return null;
 	}
 
 	/**

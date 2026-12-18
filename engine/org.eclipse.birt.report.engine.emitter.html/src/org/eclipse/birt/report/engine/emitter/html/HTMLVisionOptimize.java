@@ -563,8 +563,9 @@ public class HTMLVisionOptimize extends HTMLEmitter {
 	@Override
 	public void buildImageStyle(IImageContent image, StringBuffer styleBuffer, int display) {
 		// image size
-		buildSize(styleBuffer, HTMLTags.ATTR_WIDTH, image.getWidth()); // $NON-NLS-1$
-		buildSize(styleBuffer, HTMLTags.ATTR_HEIGHT, image.getHeight()); // $NON-NLS-1$
+		DimensionType[] dimensions = getImageDimensions(image);
+		buildSize(styleBuffer, HTMLTags.ATTR_WIDTH, dimensions[0]); // $NON-NLS-1$
+		buildSize(styleBuffer, HTMLTags.ATTR_HEIGHT, dimensions[1]); // $NON-NLS-1$
 
 		// build the value of display
 		// An image is indeed inline by default, and align itself on the text

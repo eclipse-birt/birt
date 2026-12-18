@@ -99,6 +99,7 @@ import org.eclipse.birt.report.engine.ir.Report;
 import org.eclipse.birt.report.engine.ir.SimpleMasterPageDesign;
 import org.eclipse.birt.report.engine.ir.StyledElementDesign;
 import org.eclipse.birt.report.engine.ir.TemplateDesign;
+import org.eclipse.birt.report.engine.layout.pdf.util.CellBorderContext;
 import org.eclipse.birt.report.engine.layout.pdf.util.PropertyUtil;
 import org.eclipse.birt.report.engine.nLayout.area.style.BackgroundImageInfo;
 import org.eclipse.birt.report.engine.parser.TextParser;
@@ -367,6 +368,11 @@ public class HTMLReportEmitter extends ContentEmitterAdapter {
 	protected ITableContent cachedStartTable = null;
 
 	protected TableLayout tableLayout = new TableLayout(this);
+	private final CellBorderContext cellBorders = new CellBorderContext();
+
+	CellBorderContext getCellBorderContext() {
+		return cellBorders;
+	}
 
 	/**
 	 * Default image pixel width.
@@ -1829,6 +1835,7 @@ public class HTMLReportEmitter extends ContentEmitterAdapter {
 
 		writeColumns(table);
 		tableLayout.startTable(table);
+		cellBorders.startTable();
 
 	}
 
@@ -1895,6 +1902,7 @@ public class HTMLReportEmitter extends ContentEmitterAdapter {
 			writer.closeTag(HTMLTags.TAG_DIV);
 		}
 		tableLayout.endTable(table);
+		cellBorders.endTable();
 		logger.log(Level.FINEST, "[HTMLTableEmitter] End table"); //$NON-NLS-1$
 	}
 
@@ -2098,6 +2106,7 @@ public class HTMLReportEmitter extends ContentEmitterAdapter {
 		}
 
 		tableLayout.startRow();
+		cellBorders.startRow(row);
 
 	}
 
@@ -2157,6 +2166,7 @@ public class HTMLReportEmitter extends ContentEmitterAdapter {
 		logger.log(Level.FINEST, "[HTMLTableEmitter] Start cell."); //$NON-NLS-1$
 
 		tableLayout.startCell(cell);
+		cellBorders.startCell(cell);
 		// output 'th' tag in table head, otherwise 'td' tag
 		String tagName = null;
 		boolean isHead = isCellInHead(cell);
@@ -2890,12 +2900,16 @@ public class HTMLReportEmitter extends ContentEmitterAdapter {
 		IHyperlinkAction hyperlinkAction = image.getHyperlinkAction();
 		String url = validate(hyperlinkAction);
 		if (url != null) {
-			String strWidth = "width:0;";
 			DimensionType w = image.getWidth();
-			if (w != null) {
-				strWidth = "width:" + w.toString();
+			// A percentage on the wrapper would be applied again to the image itself.
+			if (w == null) {
+				if (!image.isFitToContainer() || image.getHeight() == null
+						|| !DimensionType.UNITS_PERCENTAGE.equals(image.getHeight().getUnits())) {
+					writer.attribute(HTMLTags.ATTR_STYLE, "width:0;");
+				}
+			} else if (!DimensionType.UNITS_PERCENTAGE.equals(w.getUnits())) {
+				writer.attribute(HTMLTags.ATTR_STYLE, "width:" + w.toString());
 			}
-			writer.attribute(HTMLTags.ATTR_STYLE, strWidth);
 		}
 		// action
 		boolean hasAction = handleAction(hyperlinkAction, url);

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report xmlns="http://www.eclipse.org/birt/2005/design" version="3.2.27" id="1">
+    <property name="units">mm</property>
+    <page-setup>
+        <simple-master-page name="Master Page" id="2"/>
+    </page-setup>
+    <body>
+        <grid id="3">
+            <property name="width">40mm</property>
+            <property name="height">20mm</property>
+            <column id="4">
+                <property name="width">40mm</property>
+            </column>
+            <row id="5">
+                <property name="height">50%</property>
+                <cell id="6">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="7">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                        <property name="width">20mm</property>
+                    </image>
+                </cell>
+            </row>
+        </grid>
+        <grid id="8">
+            <property name="width">40mm</property>
+            <column id="9">
+                <property name="width">40mm</property>
+            </column>
+            <row id="10">
+                <property name="height">10mm</property>
+                <cell id="11">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="12">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                        <property name="width">20mm</property>
+                        <property name="paddingTop">1mm</property>
+                        <property name="paddingBottom">1mm</property>
+                        <property name="borderTopStyle">solid</property>
+                        <property name="borderTopWidth">0.5mm</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">0.5mm</property>
+                        <property name="marginTop">1mm</property>
+                        <property name="marginBottom">1mm</property>
+                    </image>
+                </cell>
+            </row>
+        </grid>
+        <grid id="13">
+            <property name="width">1pt</property>
+            <column id="14">
+                <property name="width">1pt</property>
+            </column>
+            <row id="15">
+                <cell id="16">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="17">
+                        <property name="height">1pt</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                        <property name="width">60%</property>
+                    </image>
+                </cell>
+            </row>
+        </grid>
+        <grid id="18">
+            <property name="width">0.5pt</property>
+            <column id="19">
+                <property name="width">0.5pt</property>
+            </column>
+            <row id="20">
+                <cell id="21">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="22">
+                        <property name="height">1pt</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                        <property name="width">60%</property>
+                    </image>
+                </cell>
+            </row>
+        </grid>
+        <grid id="23">
+            <property name="width">120mm</property>
+            <column id="24">
+                <property name="width">40mm</property>
+            </column>
+            <column id="25">
+                <property name="width">40mm</property>
+            </column>
+            <column id="26">
+                <property name="width">40mm</property>
+            </column>
+            <row id="27">
+                <property name="height">10mm</property>
+                <property name="borderLeftStyle">solid</property>
+                <property name="borderLeftWidth">1mm</property>
+                <property name="borderRightStyle">solid</property>
+                <property name="borderRightWidth">1mm</property>
+                <cell id="28">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="29">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                    </image>
+                </cell>
+                <cell id="30">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="31">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                    </image>
+                </cell>
+                <cell id="32">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="33">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                    </image>
+                </cell>
+            </row>
+        </grid>
+    </body>
+    <list-property name="images">
+        <structure>
+            <property name="name">bar.png</property>
+            <property name="type">image/png</property>
+            <property name="data">iVBORw0KGgoAAAANSUhEUgAAAGQAAAAKCAIAAADNfmwpAAAAMklEQVR4nO3SsREAAAjCQHT/nXUF0udrqhyTXNTZcidjMT4LMBZgLMBYgLEAYwHGSu8BNUsBE/FybD8AAAAASUVORK5CYII=</property>
+        </structure>
+    </list-property>
+</report>
