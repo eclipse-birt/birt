@@ -58,6 +58,15 @@ public class CellContentWrapper extends AbstractContentWrapper implements ICellC
 	}
 
 	/**
+	 * Returns the wrapped cell.
+	 *
+	 * @since 4.27
+	 */
+	public ICellContent getCell() {
+		return cell;
+	}
+
+	/**
 	 * @return Returns the rowSpan.
 	 */
 	@Override

@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report xmlns="http://www.eclipse.org/birt/2005/design" version="3.2.27" id="1">
+    <property name="units">mm</property>
+    <data-sources>
+        <script-data-source name="Source" id="2"/>
+    </data-sources>
+    <data-sets>
+        <script-data-set name="Rows" id="3">
+            <list-property name="resultSetHints">
+                <structure>
+                    <property name="position">1</property>
+                    <property name="name">n</property>
+                    <property name="dataType">integer</property>
+                </structure>
+            </list-property>
+            <list-property name="columnHints">
+                <structure>
+                    <property name="columnName">n</property>
+                </structure>
+            </list-property>
+            <structure name="cachedMetaData">
+                <list-property name="resultSet">
+                    <structure>
+                        <property name="position">1</property>
+                        <property name="name">n</property>
+                        <property name="dataType">integer</property>
+                    </structure>
+                </list-property>
+            </structure>
+            <property name="dataSource">Source</property>
+            <method name="open"><![CDATA[count = 0;]]></method>
+            <method name="fetch"><![CDATA[if (count < 3) {
+	row["n"] = ++count;
+	return true;
+}
+return false;]]></method>
+        </script-data-set>
+    </data-sets>
+    <page-setup>
+        <simple-master-page name="Master Page" id="4"/>
+    </page-setup>
+    <body>
+        <grid id="10">
+            <property name="width">40mm</property>
+            <property name="borderTopStyle">solid</property>
+            <property name="borderTopWidth">1mm</property>
+            <column id="11">
+                <property name="width">40mm</property>
+            </column>
+            <row id="12">
+                <property name="height">10mm</property>
+                <list-property name="visibility">
+                    <structure>
+                        <property name="format">all</property>
+                        <expression name="valueExpr" type="javascript">true</expression>
+                    </structure>
+                </list-property>
+                <cell id="13">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                </cell>
+            </row>
+            <row id="14">
+                <property name="height">10mm</property>
+                <cell id="15">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="16">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                        <property name="width">20mm</property>
+                    </image>
+                </cell>
+            </row>
+        </grid>
+        <grid id="17">
+            <property name="width">40mm</property>
+            <column id="18">
+                <property name="width">40mm</property>
+            </column>
+            <row id="19">
+                <property name="height">10mm</property>
+                <cell id="20">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="21">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                        <property name="width">20mm</property>
+                    </image>
+                </cell>
+            </row>
+            <row id="22">
+                <property name="height">10mm</property>
+                <property name="borderTopStyle">solid</property>
+                <property name="borderTopWidth">3mm</property>
+                <property name="borderBottomStyle">solid</property>
+                <property name="borderBottomWidth">3mm</property>
+                <list-property name="visibility">
+                    <structure>
+                        <property name="format">all</property>
+                        <expression name="valueExpr" type="javascript">true</expression>
+                    </structure>
+                </list-property>
+                <cell id="23">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                </cell>
+            </row>
+            <row id="24">
+                <property name="height">10mm</property>
+                <cell id="25">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="26">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                        <property name="width">20mm</property>
+                    </image>
+                </cell>
+            </row>
+        </grid>
+        <grid id="27">
+            <property name="width">40mm</property>
+            <property name="borderBottomStyle">solid</property>
+            <property name="borderBottomWidth">1mm</property>
+            <column id="28">
+                <property name="width">40mm</property>
+            </column>
+            <row id="29">
+                <property name="height">10mm</property>
+                <cell id="30">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                    <image id="31">
+                        <property name="height">100%</property>
+                        <property name="fitToContainer">true</property>
+                        <property name="source">embed</property>
+                        <property name="imageName">bar.png</property>
+                        <property name="width">20mm</property>
+                    </image>
+                </cell>
+            </row>
+            <row id="32">
+                <property name="height">10mm</property>
+                <property name="borderTopStyle">solid</property>
+                <property name="borderTopWidth">3mm</property>
+                <list-property name="visibility">
+                    <structure>
+                        <property name="format">all</property>
+                        <expression name="valueExpr" type="javascript">true</expression>
+                    </structure>
+                </list-property>
+                <cell id="33">
+                    <property name="paddingTop">0pt</property>
+                    <property name="paddingBottom">0pt</property>
+                    <property name="paddingLeft">0pt</property>
+                    <property name="paddingRight">0pt</property>
+                </cell>
+            </row>
+        </grid>
+        <table id="34">
+            <property name="width">40mm</property>
+            <property name="borderTopStyle">solid</property>
+            <property name="borderTopWidth">1mm</property>
+            <property name="dataSet">Rows</property>
+            <column id="35">
+                <property name="width">40mm</property>
+            </column>
+            <header>
+                <row id="36">
+                    <property name="height">10mm</property>
+                    <property name="borderBottomStyle">solid</property>
+                    <property name="borderBottomWidth">3mm</property>
+                    <list-property name="visibility">
+                        <structure>
+                            <property name="format">all</property>
+                            <expression name="valueExpr" type="javascript">true</expression>
+                        </structure>
+                    </list-property>
+                    <cell id="37">
+                        <property name="paddingTop">0pt</property>
+                        <property name="paddingBottom">0pt</property>
+                        <property name="paddingLeft">0pt</property>
+                        <property name="paddingRight">0pt</property>
+                    </cell>
+                </row>
+            </header>
+            <detail>
+                <row id="38">
+                    <property name="height">10mm</property>
+                    <cell id="39">
+                        <property name="paddingTop">0pt</property>
+                        <property name="paddingBottom">0pt</property>
+                        <property name="paddingLeft">0pt</property>
+                        <property name="paddingRight">0pt</property>
+                        <image id="40">
+                            <property name="height">100%</property>
+                            <property name="fitToContainer">true</property>
+                            <property name="source">embed</property>
+                            <property name="imageName">bar.png</property>
+                            <property name="width">20mm</property>
+                        </image>
+                    </cell>
+                </row>
+            </detail>
+        </table>
+    </body>
+    <list-property name="images">
+        <structure>
+            <property name="name">bar.png</property>
+            <property name="type">image/png</property>
+            <property name="data">iVBORw0KGgoAAAANSUhEUgAAAGQAAAAKCAIAAADNfmwpAAAAMklEQVR4nO3SsREAAAjCQHT/nXUF0udrqhyTXNTZcidjMT4LMBZgLMBYgLEAYwHGSu8BNUsBE/FybD8AAAAASUVORK5CYII=</property>
+        </structure>
+    </list-property>
+</report>

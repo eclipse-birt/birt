@@ -25,6 +25,8 @@ import org.eclipse.birt.core.exception.BirtException;
 import org.eclipse.birt.report.engine.api.IEngineTask;
 import org.eclipse.birt.report.engine.api.IPDFRenderOption;
 import org.eclipse.birt.report.engine.content.Dimension;
+import org.eclipse.birt.report.engine.content.ICellContent;
+import org.eclipse.birt.report.engine.content.IContent;
 import org.eclipse.birt.report.engine.content.IHyperlinkAction;
 import org.eclipse.birt.report.engine.content.IImageContent;
 import org.eclipse.birt.report.engine.content.IReportContent;
@@ -36,6 +38,8 @@ import org.eclipse.birt.report.engine.css.engine.value.css.CSSValueConstants;
 import org.eclipse.birt.report.engine.emitter.ImageReader;
 import org.eclipse.birt.report.engine.i18n.EngineResourceHandle;
 import org.eclipse.birt.report.engine.i18n.MessageConstants;
+import org.eclipse.birt.report.engine.internal.content.wrap.CellContentWrapper;
+import org.eclipse.birt.report.engine.ir.DimensionType;
 import org.eclipse.birt.report.engine.ir.ImageItemDesign;
 import org.eclipse.birt.report.engine.layout.pdf.util.PropertyUtil;
 import org.eclipse.birt.report.engine.nLayout.LayoutContext;
@@ -224,14 +228,19 @@ public class ImageAreaLayout implements ILayout {
 			return null;
 		}
 
-		protected Dimension getSpecifiedDimension(IImageContent content, int pWidth, boolean scale) {
+		/**
+		 * Resolves the image dimensions against the available width and height.
+		 *
+		 * @since 4.27
+		 */
+		protected Dimension getSpecifiedDimension(IImageContent content, int pWidth, int pHeight, boolean scale) {
 			// prepare the DPI for the image.
 			int imageFileDpiX = 0;
 			int imageFileDpiY = 0;
 
 			// prepare the raw image size
 			int referenceWidth = pWidth;
-			int referenceHeight = -1;
+			int referenceHeight = pHeight;
 			if (reader.getType() == ImageReader.TYPE_IMAGE_OBJECT
 					|| reader.getType() == ImageReader.TYPE_CONVERTED_SVG_OBJECT
 					|| reader.getType() == ImageReader.TYPE_CONVERTED_IMAGE_OBJECT) {
@@ -239,13 +248,17 @@ public class ImageAreaLayout implements ILayout {
 					imageFileDpiX = imageObject.getDpiX();
 					imageFileDpiY = imageObject.getDpiY();
 
-					// set the raw image size like reference (used points)
-					referenceWidth = (int) (imageObject.getWidth()
-							/ PropertyUtil.getRenderDpi(content, context.getDpi())
-							* 72000d);
-					referenceHeight = (int) (imageObject.getHeight()
-							/ PropertyUtil.getRenderDpi(content, context.getDpi())
-							* 72000d);
+					// Use intrinsic dimensions when no container reference is available.
+					if (!fitToContainer) {
+						referenceWidth = (int) (imageObject.getWidth()
+								/ PropertyUtil.getRenderDpi(content, context.getDpi())
+								* 72000d);
+					}
+					if (referenceHeight < 0) {
+						referenceHeight = (int) (imageObject.getHeight()
+								/ PropertyUtil.getRenderDpi(content, context.getDpi())
+								* 72000d);
+					}
 				}
 			}
 			resolutionX = PropertyUtil.getImageDpi(content, imageFileDpiX, context.getDpi());
@@ -381,6 +394,27 @@ public class ImageAreaLayout implements ILayout {
 			}
 		}
 
+		/** Returns the area's content without the wrappers added when columns are hidden. */
+		private IContent getOriginalContent(ContainerArea area) {
+			IContent original = area.getContent();
+			while (original instanceof CellContentWrapper wrapper) {
+				original = wrapper.getCell();
+			}
+			return original;
+		}
+
+		private int getCellContentHeight(ICellContent cell, int height) {
+			for (ContainerArea area = parent; area != null; area = area.getParent()) {
+				if (area instanceof CellArea && getOriginalContent(area) == cell) {
+					// The bottom border can be resolved later, when the next row is laid out.
+					int bottom = Math.max(0, PropertyUtil.getCellBorderWidth(cell, false)
+							- area.getBoxStyle().getBottomBorderWidth());
+					return Math.max(0, area.getContentHeight(height) - bottom);
+				}
+			}
+			return PropertyUtil.getCellContentHeight(cell, height, context.getDpi());
+		}
+
 		protected void init() throws BirtException {
 
 			if (PropertyUtil.isInlineElement(image)) {
@@ -395,12 +429,24 @@ public class ImageAreaLayout implements ILayout {
 			// width.
 			root.setAllocatedWidth(parent.getMaxAvaWidth());
 			root.setMaxAvaWidth(root.getContentWidth());
-			Dimension contentDimension = getSpecifiedDimension(image, root.getContentWidth(), true);
+			int containerHeight = -1;
+			if (fitToContainer && image.getHeight() != null
+					&& DimensionType.UNITS_PERCENTAGE.equals(image.getHeight().getUnits())) {
+				containerHeight = PropertyUtil.getImageContainerHeight(image, context.getDpi(),
+						this::getCellContentHeight);
+				if (containerHeight >= 0) {
+					containerHeight = Math.max(0, root.getContentHeight(containerHeight));
+				}
+			}
+			Dimension contentDimension = getSpecifiedDimension(image, root.getContentWidth(), containerHeight, true);
 			ImageArea imageArea = createImageArea(image);
 			imageArea.setParent(root);
 			// implement fitToContainer the maxHeight is the image's max
 			// possible height in an empty page.
 			int maxHeight = root.getMaxAvaHeight();
+			if (containerHeight >= 0) {
+				maxHeight = Math.min(maxHeight, containerHeight);
+			}
 			int maxWidth = root.getMaxAvaWidth();
 			int cHeight = contentDimension.getHeight();
 			int cWidth = contentDimension.getWidth();
