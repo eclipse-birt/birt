@@ -30,6 +30,7 @@ import org.eclipse.birt.report.engine.emitter.HTMLTags;
 import org.eclipse.birt.report.engine.emitter.HTMLWriter;
 import org.eclipse.birt.report.engine.emitter.html.util.HTMLEmitterUtil;
 import org.eclipse.birt.report.engine.ir.DimensionType;
+import org.eclipse.birt.report.engine.layout.pdf.util.PropertyUtil;
 import org.eclipse.birt.report.model.api.metadata.DimensionValue;
 import org.eclipse.birt.report.model.api.util.DimensionUtil;
 import org.w3c.dom.css.CSSValue;
@@ -546,13 +547,18 @@ public class HTMLPerformanceOptimize extends HTMLEmitter {
 	public void buildImageStyle(IImageContent image, StringBuffer styleBuffer, int display) {
 		// image size
 
-		DimensionType imgWidth = image.getWidth();
-		if (imgWidth != null && "%".equals(imgWidth.getUnits()) && image.getImageCalculatedSize().getWidth() > 0) {
+		DimensionType[] dimensions = getImageDimensions(image);
+		DimensionType imgWidth = dimensions[0];
+		boolean containerRelativeWidth = image.isFitToContainer() && imgWidth != null
+				&& DimensionType.UNITS_PERCENTAGE.equals(imgWidth.getUnits());
+		if (!containerRelativeWidth && imgWidth != null && DimensionType.UNITS_PERCENTAGE.equals(imgWidth.getUnits())
+				&& image.getImageCalculatedSize().getWidth() > 0) {
 			imgWidth = new DimensionType(image.getImageCalculatedSize().getWidth(), DimensionType.UNITS_PX);
 		}
 
-		DimensionType imgHeight = image.getHeight();
-		if (imgHeight != null && "%".equals(imgHeight.getUnits()) && image.getImageCalculatedSize().getHeight() > 0) {
+		DimensionType imgHeight = dimensions[1];
+		if (imgHeight != null && DimensionType.UNITS_PERCENTAGE.equals(imgHeight.getUnits())
+				&& image.getImageCalculatedSize().getHeight() > 0) {
 			imgHeight = new DimensionType(image.getImageCalculatedSize().getHeight(), DimensionType.UNITS_PX);
 		}
 
@@ -561,10 +567,24 @@ public class HTMLPerformanceOptimize extends HTMLEmitter {
 		// column width
 		DimensionType columnWidth = null;
 		IElement parent = image.getParent();
-		if (parent != null && parent instanceof ICellContent) {
-			columnWidth = ((ICellContent)parent).getColumnInstance().getWidth();
+		if (image.isFitToContainer() && !containerRelativeWidth && parent instanceof ICellContent cell
+				&& cell.getColumnInstance() != null) {
+			int availableWidth = PropertyUtil.getImageContainerWidth(image, PropertyUtil.DEFAULT_DPI,
+					reportEmitter == null ? null : reportEmitter.getCellBorderContext());
+			boolean fittedHeight = image.getHeight() != null
+					&& DimensionType.UNITS_PERCENTAGE.equals(image.getHeight().getUnits()) && imgHeight != null
+					&& DimensionType.UNITS_PT.equals(imgHeight.getUnits()) && availableWidth >= 0;
+			if (!fittedHeight) {
+				DimensionType specifiedColumnWidth = cell.getColumnInstance().getWidth();
+				if (cell.getColSpan() == 1 && specifiedColumnWidth != null
+						&& !DimensionType.UNITS_PERCENTAGE.equals(specifiedColumnWidth.getUnits())) {
+					columnWidth = specifiedColumnWidth;
+				} else if (availableWidth >= 0) {
+					columnWidth = new DimensionType(availableWidth / 1000.0, DimensionType.UNITS_PT);
+				}
+			}
 		}
-		if (columnWidth != null && image.isFitToContainer()) {
+		if (columnWidth != null) {
 
 			DimensionValue compareColumnWidthValue = DimensionUtil.convertTo(columnWidth.getMeasure(),
 					columnWidth.getUnits(), DimensionType.UNITS_MM);
