@@ -1585,7 +1585,8 @@ public class CallStatement implements IAdvancedQuery {
 				catalog = getNamePattern(this.paramUtil.getPackage());
 			}
 
-			List<String> cacheKey = Arrays.asList(getCurrentSchema(), catalog, schemaPattern, procedureNamePattern);
+			String currentSchema = getCurrentSchema();
+			List<String> cacheKey = Arrays.asList(currentSchema, catalog, schemaPattern, procedureNamePattern);
 			List<ParameterDefn> cached = procedureParameters == null ? null : procedureParameters.get(cacheKey);
 			if (cached != null) {
 				return cached;
@@ -1602,7 +1603,14 @@ public class CallStatement implements IAdvancedQuery {
 				// should also search the
 				// current user's schema (using "" as schema name) using "abc"
 				// as package (i.e., catalog) name
-				queryProcedureParams("", schemaPattern, procedureNamePattern, params);
+				// The Oracle thin driver reads "" as any schema, which is slow on a shared
+				// database: try the schema of the connection first, "" stays the fallback.
+				if (currentSchema != null && !currentSchema.isEmpty()) {
+					queryCurrentSchemaProcedureParams(currentSchema, schemaPattern, procedureNamePattern, params);
+				}
+				if (params.isEmpty()) {
+					queryProcedureParams("", schemaPattern, procedureNamePattern, params);
+				}
 			}
 
 			// not reached after a failed lookup, which may have left a partial list
@@ -1624,6 +1632,32 @@ public class CallStatement implements IAdvancedQuery {
 		} catch (SQLException | RuntimeException | AbstractMethodError e) {
 			return null;
 		}
+	}
+
+	/**
+	 * Looks up the parameter definitions in the given schema only. A failure is
+	 * not an error here, the caller falls back to the lookup in any schema.
+	 */
+	private void queryCurrentSchemaProcedureParams(String currentSchema, String catalog, String procedureNamePattern,
+			List<ParameterDefn> params) {
+		try {
+			queryProcedureParams(exactPattern(currentSchema), catalog, procedureNamePattern, params);
+		} catch (SQLException e) {
+			logger.log(Level.FINE, "Cannot look up the procedure parameters in the current schema", e);
+			params.clear();
+		}
+	}
+
+	/**
+	 * @return the name as a search pattern that matches only itself, so that
+	 *         wildcard characters in a schema name do not match other schemas
+	 */
+	private String exactPattern(String name) throws SQLException {
+		String escape = conn.getMetaData().getSearchStringEscape();
+		if (escape == null || escape.isEmpty()) {
+			return name;
+		}
+		return name.replace(escape, escape + escape).replace("_", escape + "_").replace("%", escape + "%");
 	}
 
 	/**
