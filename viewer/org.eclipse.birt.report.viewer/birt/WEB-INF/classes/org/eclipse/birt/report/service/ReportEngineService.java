@@ -34,10 +34,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TimeZone;
 import java.util.logging.Level;
-
-import jakarta.servlet.ServletConfig;
-import jakarta.servlet.ServletContext;
-import jakarta.servlet.http.HttpServletRequest;
+import java.util.logging.Logger;
 
 import org.eclipse.birt.core.exception.BirtException;
 import org.eclipse.birt.core.framework.IPlatformContext;
@@ -99,6 +96,10 @@ import org.eclipse.birt.report.utility.DataExtractionParameterUtil;
 import org.eclipse.birt.report.utility.DataUtil;
 import org.eclipse.birt.report.utility.LoggingUtil;
 import org.eclipse.birt.report.utility.ParameterAccessor;
+
+import jakarta.servlet.ServletConfig;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Provides all the services from Engine.
@@ -2055,6 +2056,15 @@ public class ReportEngineService {
 	 * Shutdown ReportEngineService, set instance as null
 	 */
 	public static void shutdown() {
+		if (instance != null && instance.engine != null) {
+			instance.engine.destroy();
+		}
+		for (var loggerName : ParameterAccessor.loggers.keySet()) {
+			var logger = Logger.getLogger(loggerName);
+			for (var handler : logger.getHandlers()) {
+				handler.close();
+			}
+		}
 		instance = null;
 	}
 }
