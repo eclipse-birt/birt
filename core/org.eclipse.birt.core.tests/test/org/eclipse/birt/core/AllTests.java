@@ -14,6 +14,7 @@
 
 package org.eclipse.birt.core;
 
+import org.eclipse.birt.core.i18n.test.ResourceHandleTest;
 import org.eclipse.birt.core.script.AllScriptTests;
 import org.eclipse.birt.core.util.ImageConversionUtilTest;
 
@@ -33,6 +34,7 @@ public class AllTests {
 	public static Test suite() {
 		TestSuite test = new TestSuite();
 		test.addTest(AllScriptTests.suite());
+		test.addTestSuite(ResourceHandleTest.class);
 		test.addTestSuite(ImageConversionUtilTest.class);
 
 		return test;
