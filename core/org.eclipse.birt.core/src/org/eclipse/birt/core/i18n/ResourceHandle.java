@@ -80,9 +80,28 @@ public class ResourceHandle {
 		if (locale == null) {
 			locale = ULocale.getDefault();
 		}
-		resources = UResourceBundle.getBundleInstance(bundleName, locale.toString(), this.getClass().getClassLoader());
+		resources = findBundle(bundleName, locale, this.getClass().getClassLoader());
 		assert resources != null : "ResourceBundle : " + BUNDLE_NAME + " for " + locale + " not found"; //$NON-NLS-1$//$NON-NLS-2$//$NON-NLS-3$
 
+	}
+
+	/**
+	 * Finds the message file for the locale. For "zh_Hans_CN" ICU tries
+	 * "zh_Hans_CN", "zh_Hans" and "zh" before it falls back to the default locale
+	 * and the root file. Unlike {@link ResourceBundle} it never tries "zh_CN", the
+	 * usual name of that message file. If there is no file for the language and
+	 * script of the locale, the search is therefore repeated without the script.
+	 */
+	private static UResourceBundle findBundle(String bundleName, ULocale locale, ClassLoader loader) {
+		UResourceBundle bundle = UResourceBundle.getBundleInstance(bundleName, locale.toString(), loader);
+		String script = locale.getScript();
+		ULocale found = bundle.getULocale();
+		if (script.isEmpty()
+				|| locale.getLanguage().equals(found.getLanguage()) && script.equals(found.getScript())) {
+			return bundle;
+		}
+		ULocale withoutScript = new ULocale(locale.getLanguage(), locale.getCountry(), locale.getVariant());
+		return UResourceBundle.getBundleInstance(bundleName, withoutScript.toString(), loader);
 	}
 
 	/**
