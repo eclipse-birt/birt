@@ -745,19 +745,19 @@ public class ParameterAccessor {
 		localeNameMap.put("yue_HK", "yue_Hant_HK");
 		localeNameMap.put("yue_HK_#Hant", "yue_Hant_HK");
 		localeNameMap.put("zh_CN", "zh_Hans_CN");
-		localeNameMap.put("zh_HK", "zh_Hans_HK");
-		localeNameMap.put("zh_MO", "zh_Hans_MO");
-		localeNameMap.put("zh_SG", "zh_Hans_MY");
+		localeNameMap.put("zh_HK", "zh_Hant_HK");
+		localeNameMap.put("zh_MO", "zh_Hant_MO");
+		localeNameMap.put("zh_SG", "zh_Hans_SG");
 		localeNameMap.put("zh_TW", "zh_Hant_TW");
 		localeNameMap.put("zh__#Hans", "zh_Hans");
 		localeNameMap.put("zh_CN_#Hans", "zh_Hans_CN");
 		localeNameMap.put("zh_HK_#Hans", "zh_Hans_HK");
 		localeNameMap.put("zh_MO_#Hans", "zh_Hans_MO");
-		localeNameMap.put("zh_SG_#Hans", "zh_Hans_MY");
+		localeNameMap.put("zh_SG_#Hans", "zh_Hans_SG");
 		localeNameMap.put("zh__#Hant", "zh_Hant");
 		localeNameMap.put("zh_HK_#Hant", "zh_Hant_HK");
 		localeNameMap.put("zh_MO_#Hant", "zh_Hant_MO");
-		localeNameMap.put("zh_TW_'Hant", "zh_Hant_TW");
+		localeNameMap.put("zh_TW_#Hant", "zh_Hant_TW");
 	}
 
 	/**

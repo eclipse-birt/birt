@@ -269,19 +269,19 @@ public class ParameterAccessorTest extends BaseTestCase {
 		localeFullNameVariant.put("yue_HK", Locale.of("yue", "HK", "#Hant"));
 		localeFullNameVariant.put("yue_HK_#Hant", Locale.of("yue", "HK", "#Hant"));
 		localeFullNameVariant.put("zh_CN", Locale.of("zh", "CN", "#Hans"));
-		localeFullNameVariant.put("zh_HK", Locale.of("zh", "HK", "#Hans"));
-		localeFullNameVariant.put("zh_MO", Locale.of("zh", "MO", "#Hans"));
-		localeFullNameVariant.put("zh_SG", Locale.of("zh", "MY", "#Hans"));
+		localeFullNameVariant.put("zh_HK", Locale.of("zh", "HK", "#Hant"));
+		localeFullNameVariant.put("zh_MO", Locale.of("zh", "MO", "#Hant"));
+		localeFullNameVariant.put("zh_SG", Locale.of("zh", "SG", "#Hans"));
 		localeFullNameVariant.put("zh__#Hans", Locale.of("zh", "", "#Hans"));
 		localeFullNameVariant.put("zh_CN_#Hans", Locale.of("zh", "CN", "#Hans"));
 		localeFullNameVariant.put("zh_HK_#Hans", Locale.of("zh", "HK", "#Hans"));
 		localeFullNameVariant.put("zh_MO_#Hans", Locale.of("zh", "MO", "#Hans"));
-		localeFullNameVariant.put("zh_SG_#Hans", Locale.of("zh", "MY", "#Hans"));
+		localeFullNameVariant.put("zh_SG_#Hans", Locale.of("zh", "SG", "#Hans"));
 		localeFullNameVariant.put("zh__#Hant", Locale.of("zh", "", "#Hant"));
 		localeFullNameVariant.put("zh_TW", Locale.of("zh", "TW", "#Hant"));
 		localeFullNameVariant.put("zh_HK_#Hant", Locale.of("zh", "HK", "#Hant"));
 		localeFullNameVariant.put("zh_MO_#Hant", Locale.of("zh", "MO", "#Hant"));
-		localeFullNameVariant.put("zh_TW_'Hant", Locale.of("zh", "TW", "#Hant"));
+		localeFullNameVariant.put("zh_TW_#Hant", Locale.of("zh", "TW", "#Hant"));
 	}
 
 	@Override
