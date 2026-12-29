@@ -563,7 +563,10 @@ public class BirtUtility {
 					resoureFile = "/" + resoureFile; //$NON-NLS-1$
 				}
 
-				url = request.getSession().getServletContext().getResource(resoureFile);
+				// a URL is not the name of a resource
+				if (!ParameterAccessor.isUrl(designFile)) {
+					url = request.getSession().getServletContext().getResource(resoureFile);
+				}
 				if (url != null) {
 					is = url.openStream();
 				} else {

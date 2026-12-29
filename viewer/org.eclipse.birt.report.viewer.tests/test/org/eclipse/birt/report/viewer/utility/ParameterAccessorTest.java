@@ -14,6 +14,9 @@
 package org.eclipse.birt.report.viewer.utility;
 
 import java.io.File;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Locale;
@@ -25,8 +28,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.eclipse.birt.report.IBirtConstants;
 import org.eclipse.birt.report.context.BirtContext;
 import org.eclipse.birt.report.context.ViewerAttributeBean;
+import org.eclipse.birt.report.engine.api.EngineException;
 import org.eclipse.birt.report.exception.ViewerException;
+import org.eclipse.birt.report.utility.BirtUtility;
 import org.eclipse.birt.report.utility.ParameterAccessor;
+import org.eclipse.birt.report.viewer.mock.HttpSessionSimulator;
+import org.eclipse.birt.report.viewer.mock.ServletContextSimulator;
 import org.eclipse.birt.report.viewer.util.BaseTestCase;
 
 /**
@@ -773,6 +780,22 @@ public class ParameterAccessorTest extends BaseTestCase {
 		request.addParameter(ParameterAccessor.PARAM_RESOURCE_FOLDER, resourceFolder);
 		assertEquals(resourceFolder, ParameterAccessor.getResourceFolder(request));
 
+		// Only in the working folder
+		ParameterAccessor.reset();
+		context.setInitParameter(ParameterAccessor.INIT_PARAM_WORKING_FOLDER_ACCESS_ONLY, "true"); //$NON-NLS-1$
+		ParameterAccessor.initParameters(context);
+		String relativeFolder = root.getPath() + "/resource"; //$NON-NLS-1$
+		request.addParameter(ParameterAccessor.PARAM_RESOURCE_FOLDER, relativeFolder);
+		assertEquals(relativeFolder, ParameterAccessor.getResourceFolder(request));
+
+		request.addParameter(ParameterAccessor.PARAM_RESOURCE_FOLDER, "resource"); //$NON-NLS-1$
+		try {
+			ParameterAccessor.getResourceFolder(request);
+			fail("a folder outside of the working folder is accepted"); //$NON-NLS-1$
+		} catch (RuntimeException e) {
+			// expected
+		}
+
 		request.removeParameter(ParameterAccessor.PARAM_RESOURCE_FOLDER);
 	}
 
@@ -799,6 +822,83 @@ public class ParameterAccessorTest extends BaseTestCase {
 
 		reportFile = new File(root, "report1.rptdesign").getAbsolutePath(); //$NON-NLS-1$
 		assertTrue(ParameterAccessor.isValidFilePath(request, reportFile));
+
+		// The path is compared by folder, and must not contain ".."
+		String workingFolder = root.getAbsolutePath();
+		assertTrue(ParameterAccessor.isValidFilePath(request, workingFolder + "/sub/report..1.rptdesign")); //$NON-NLS-1$
+		assertFalse(ParameterAccessor.isValidFilePath(request, workingFolder + "/sub/../report1.rptdesign")); //$NON-NLS-1$
+		assertFalse(ParameterAccessor.isValidFilePath(request,
+				root.getAbsoluteFile().getParent() + "/link/../" + root.getName() + "/report1.rptdesign")); //$NON-NLS-1$ //$NON-NLS-2$
+		assertFalse(ParameterAccessor.isValidFilePath(request, workingFolder + "/../report1.rptdesign")); //$NON-NLS-1$
+		assertFalse(ParameterAccessor.isValidFilePath(request, workingFolder + "-old/report1.rptdesign")); //$NON-NLS-1$
+
+		// URLs of local files are not in the working folder, whatever the URL policy is
+		ParameterAccessor.reset();
+		context.setInitParameter(ParameterAccessor.INIT_PARAM_URL_REPORT_PATH_POLICY, ParameterAccessor.POLICY_ALL);
+		ParameterAccessor.initParameters(context);
+		assertTrue(ParameterAccessor.isValidFilePath(request, "report1.rptdesign")); //$NON-NLS-1$
+		assertTrue(ParameterAccessor.isValidFilePath(request, "http://localhost/report1.rptdesign")); //$NON-NLS-1$
+		assertFalse(ParameterAccessor.isValidFilePath(request, "file:///reports/report1.rptdesign")); //$NON-NLS-1$
+		assertFalse(ParameterAccessor.isValidFilePath(request, "file://localhost/reports/report1.rptdesign")); //$NON-NLS-1$
+		assertFalse(ParameterAccessor.isValidFilePath(request, "url:file:/reports/report1.rptdesign")); //$NON-NLS-1$
+		assertFalse(ParameterAccessor.isValidFilePath(request, "jar:file:/a.jar!/report1.rptdesign")); //$NON-NLS-1$
+	}
+
+	/**
+	 * TestCase for isValidFilePathParameter method
+	 * <p>
+	 * Validates the file path that getReport returns for the parameter, also when
+	 * the parameter is encoded.
+	 */
+	public void testIsValidFilePathParameter() {
+		assertFalse(ParameterAccessor.isValidFilePathParameter(request, ParameterAccessor.PARAM_REPORT));
+
+		assertReportParameter(true, "report1.rptdesign"); //$NON-NLS-1$
+		assertReportParameter(false, "http://localhost/report1.rptdesign"); //$NON-NLS-1$
+
+		ParameterAccessor.reset();
+		context.setInitParameter(ParameterAccessor.INIT_PARAM_WORKING_FOLDER_ACCESS_ONLY, "true"); //$NON-NLS-1$
+		ParameterAccessor.initParameters(context);
+		assertReportParameter(true, new File(root, "report1.rptdesign").getAbsolutePath()); //$NON-NLS-1$
+		assertReportParameter(false, root.getAbsolutePath() + "-old/report1.rptdesign"); //$NON-NLS-1$
+		assertReportParameter(false, "../report1.rptdesign"); //$NON-NLS-1$
+	}
+
+	/**
+	 * TestCase for getRunnableFromDesignFile method
+	 * <p>
+	 * A report URL is not searched in the resources of the web application.
+	 *
+	 * @throws EngineException
+	 */
+	public void testGetRunnableFromDesignFileUrl() throws EngineException {
+		request.setSession(new HttpSessionSimulator(new ServletContextSimulator() {
+			@Override
+			public URL getResource(String path) {
+				throw new AssertionError(path);
+			}
+		}));
+		assertNull(BirtUtility.getRunnableFromDesignFile(request, "http:report.rptdesign", null)); //$NON-NLS-1$
+
+		try {
+			BirtUtility.getRunnableFromDesignFile(request, "report.rptdesign", null); //$NON-NLS-1$
+		} catch (AssertionError e) {
+			return;
+		}
+		fail("a file is not searched in the resources"); //$NON-NLS-1$
+	}
+
+	private void assertReportParameter(boolean valid, String reportFile) {
+		request.addParameter(ParameterAccessor.PARAM_REPORT, " " + reportFile); //$NON-NLS-1$
+		assertEquals(valid, ParameterAccessor.isValidFilePathParameter(request, ParameterAccessor.PARAM_REPORT));
+
+		request.addParameter(ParameterAccessor.PARAM_REPORT,
+				Base64.getEncoder().encodeToString(reportFile.getBytes(StandardCharsets.UTF_8)));
+		request.addParameter(ParameterAccessor.PARAM_ENCODED_PATHS, "true"); //$NON-NLS-1$
+		assertEquals(valid, ParameterAccessor.isValidFilePathParameter(request, ParameterAccessor.PARAM_REPORT));
+
+		request.removeParameter(ParameterAccessor.PARAM_ENCODED_PATHS);
+		request.removeParameter(ParameterAccessor.PARAM_REPORT);
 	}
 
 	/**
