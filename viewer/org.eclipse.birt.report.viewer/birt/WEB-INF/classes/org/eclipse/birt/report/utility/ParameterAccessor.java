@@ -20,6 +20,8 @@ import java.io.UnsupportedEncodingException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -698,6 +700,8 @@ public class ParameterAccessor {
 	public static IFilenameGenerator exportFilenameGenerator = null;
 
 	private static List<String> fUrlReportPathDomains;
+
+	private static final Set<String> REMOTE_PROTOCOLS = Set.of("http", "https", "ftp", "ftps", "sftp"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 
 	/**
 	 * definition of locale name mappings
@@ -1897,6 +1901,16 @@ public class ParameterAccessor {
 	}
 
 	/**
+	 * Check if the given file path is a URL, and not a local file path.
+	 *
+	 * @param fileName
+	 * @return if the given file path is a URL
+	 */
+	static boolean isUrl(String fileName) {
+		return isUniversalPath(fileName) && isRelativePath(fileName);
+	}
+
+	/**
 	 * Check whether report parameter exists in the url.
 	 *
 	 * @param request http request
@@ -1921,11 +1935,29 @@ public class ParameterAccessor {
 	}
 
 	/**
+	 * Checks the file path in a request parameter with
+	 * {@link #isValidFilePath(HttpServletRequest, String)}. The path is trimmed and
+	 * decoded first, like in {@link #getReport(HttpServletRequest, String)} and
+	 * {@link #getReportDocument(HttpServletRequest, String, boolean)}, so that the
+	 * check applies to the file that is opened.
+	 *
+	 * @param request
+	 * @param parameterName name of the parameter that contains the file path
+	 *
+	 * @return true if the parameter is set and its file path is valid
+	 * @since 4.27
+	 */
+	public static boolean isValidFilePathParameter(HttpServletRequest request, String parameterName) {
+		String filePath = getParameter(request, parameterName);
+		return filePath != null && isValidFilePath(request, decodeFilePath(request, DataUtil.trimString(filePath)));
+	}
+
+	/**
 	 * If set isWorkingFolderAccessOnly as true, check the file if exist in working
 	 * folder.
 	 *
 	 * @param request
-	 * @param filePath
+	 * @param filePath decoded file path
 	 *
 	 * @return boolean
 	 */
@@ -1956,35 +1988,62 @@ public class ParameterAccessor {
 		}
 
 		if (isWorkingFolderAccessOnly) {
-			// TODO check non-file path case
-
 			File docFile = new File(filePath);
 			if (!docFile.isAbsolute()) {
 				if (filePath.indexOf("..") != -1) { //$NON-NLS-1$
 					return false;
 				}
 
-				return true;
+				try {
+					// other URLs, like file: and jar:, can point to local files, and a local file
+					// with the name of the URL would be opened instead of the URL
+					return REMOTE_PROTOCOLS.contains(new URL(filePath).getProtocol()) && !docFile.exists();
+				} catch (MalformedURLException e) {
+					return true;
+				}
 			}
 
 			File docFolder = new File(workingFolder);
 			if (docFolder.isAbsolute()) {
-				String absolutePath = docFile.getAbsolutePath();
-				String docFolderPath = docFolder.getAbsolutePath();
+				try {
+					// Path compares whole folder names, and ignores the case on Windows
+					Path docFolderPath = docFolder.toPath();
+					Path docPath = docFile.toPath();
+					if (!docPath.startsWith(docFolderPath)) {
+						return false;
+					}
 
-				// if OS is windows, ignore the case sensitive.
-				if (isWindowsPlatform()) {
-					absolutePath = absolutePath.toLowerCase();
-					docFolderPath = docFolderPath.toLowerCase();
+					// like in a relative path, ".." is not allowed below the working folder. It
+					// can't be resolved here, because it depends on symbolic links.
+					for (int i = docFolderPath.getNameCount(); i < docPath.getNameCount(); i++) {
+						if ("..".equals(docPath.getName(i).toString())) { //$NON-NLS-1$
+							return false;
+						}
+					}
+					return true;
+				} catch (InvalidPathException e) {
+					return false;
 				}
-
-				return absolutePath.startsWith(docFolderPath);
 			}
 			// if workingFolder is relative path, return false.
 			return false;
 		}
 
 		return true;
+	}
+
+	/**
+	 * Checks if a document is a URL although only the working folder can be
+	 * accessed. The engine opens a document only as a file, so a URL would be a path
+	 * outside of the working folder.
+	 *
+	 * @param documentFile decoded file path of the document
+	 *
+	 * @return true if the document is a URL that is not allowed
+	 * @since 4.27
+	 */
+	public static boolean isForbiddenDocumentUrl(String documentFile) {
+		return isWorkingFolderAccessOnly && isUrl(documentFile);
 	}
 
 	/**
@@ -2248,7 +2307,11 @@ public class ParameterAccessor {
 
 		resourceFolder = decodeFilePath(request, resourceFolder);
 
-		if (resourceFolder != null && !resourceFolder.trim().isEmpty() && !isValidFilePath(request, resourceFolder)) {
+		// unlike a report, a relative resource folder is not relative to the working
+		// folder, so check its absolute path
+		if (resourceFolder != null && !resourceFolder.trim().isEmpty()
+				&& !isValidFilePath(request, isUniversalPath(resourceFolder) ? resourceFolder
+						: new File(resourceFolder).getAbsolutePath())) {
 			throw new RuntimeException("The _resourceFolder value '" + resourceFolder
 					+ "' is invalid or not permitted by the policy '" + urlReportPathPolicy + "'.");
 		}

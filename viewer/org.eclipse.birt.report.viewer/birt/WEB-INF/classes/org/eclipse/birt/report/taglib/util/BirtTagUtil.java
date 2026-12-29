@@ -167,7 +167,9 @@ public class BirtTagUtil {
 		String documentFile = ParameterAccessor.getReportDocument(request, viewer.getReportDocument(), false);
 
 		// check if document file path is valid
-		boolean isValidDocument = ParameterAccessor.isValidFilePath(request, viewer.getReportDocument());
+		boolean isValidDocument = ParameterAccessor.isValidFilePath(request,
+				ParameterAccessor.decodeFilePath(request, viewer.getReportDocument()))
+				&& !ParameterAccessor.isForbiddenDocumentUrl(documentFile);
 		if (documentFile != null && isValidDocument) {
 			// open the document instance
 			try {
@@ -197,7 +199,8 @@ public class BirtTagUtil {
 			}
 
 			// check if the report file path is valid
-			if (!ParameterAccessor.isValidFilePath(request, viewer.getReportDesign())) {
+			if (!ParameterAccessor.isValidFilePath(request,
+					ParameterAccessor.decodeFilePath(request, viewer.getReportDesign()))) {
 				throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_REPORT_ACCESS_ERROR,
 						new String[] { designFile });
 			} else {

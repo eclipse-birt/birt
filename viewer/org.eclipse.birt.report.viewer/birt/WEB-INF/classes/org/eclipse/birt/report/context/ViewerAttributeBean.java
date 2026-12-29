@@ -200,9 +200,7 @@ public class ViewerAttributeBean extends BaseAttributeBean {
 			this.reportDocumentName = ParameterAccessor.getReportDocument(request, null, true);
 		} else {
 			this.reportDocumentName = ParameterAccessor.getReportDocument(request, null, false);
-			if (IBirtConstants.SERVLET_PATH_DOCUMENT.equalsIgnoreCase(servletPath) && reportDocumentName != null) {
-				checkReportDocumentExtension = true;
-			}
+			checkReportDocumentExtension = this.reportDocumentName != null;
 		}
 		// Fix for security issue: https://bugs.eclipse.org/bugs/show_bug.cgi?id=538142
 		if (checkReportDocumentExtension) {
@@ -231,6 +229,11 @@ public class ViewerAttributeBean extends BaseAttributeBean {
 		// Set the request type
 		this.requestType = request.getHeader(ParameterAccessor.HEADER_REQUEST_TYPE);
 
+		// processReport can delete the document, so check the paths first, also the
+		// resource folder in the module options
+		checkFilePaths(request);
+		this.moduleOptions = BirtUtility.getModuleOptions(request);
+
 		// Determine the report design and doc 's timestamp
 		processReport(request);
 
@@ -245,9 +248,6 @@ public class ViewerAttributeBean extends BaseAttributeBean {
 
 		// Set whether show the navigation bar
 		this.isShowNavigationbar = ParameterAccessor.isShowNavigationbar(request);
-
-		// get some module options
-		this.moduleOptions = BirtUtility.getModuleOptions(request);
 
 		this.reportDesignHandle = getDesignHandle(request);
 		if (this.reportDesignHandle == null) {
@@ -547,36 +547,20 @@ public class ViewerAttributeBean extends BaseAttributeBean {
 
 		// if only set __document parameter
 		if (isDocumentExist && !isReportExist) {
-			// check if document file path is valid
-			boolean isValidDocument = ParameterAccessor.isValidFilePath(request,
-					ParameterAccessor.getParameter(request, ParameterAccessor.PARAM_REPORT_DOCUMENT));
+			// try to open document instance
+			try {
+				reportDocumentInstance = ReportEngineService.getInstance().openReportDocument(this.reportDesignName,
+						this.reportDocumentName, this.moduleOptions);
+			} catch (Exception e) {
+			}
 
-			if (isValidDocument) {
-				// try to open document instance
-				try {
-					reportDocumentInstance = ReportEngineService.getInstance().openReportDocument(this.reportDesignName,
-							this.reportDocumentName, this.moduleOptions);
-				} catch (Exception e) {
-				}
-
-				if (reportDocumentInstance != null) {
-					reportRunnable = reportDocumentInstance.getReportRunnable();
-				} else {
-					throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_DOCUMENT_FILE_ERROR,
-							new String[] { this.reportDocumentName });
-				}
+			if (reportDocumentInstance != null) {
+				reportRunnable = reportDocumentInstance.getReportRunnable();
 			} else {
-				throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_DOCUMENT_ACCESS_ERROR,
+				throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_DOCUMENT_FILE_ERROR,
 						new String[] { this.reportDocumentName });
 			}
-
 		} else if (isReportExist) {
-			if (isDocumentExist && !ParameterAccessor.isValidFilePath(request,
-					ParameterAccessor.getParameter(request, ParameterAccessor.PARAM_REPORT_DOCUMENT))) {
-				throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_DOCUMENT_ACCESS_ERROR,
-						new String[] { this.reportDocumentName });
-			}
-
 			// try to open document instance
 			try {
 				reportDocumentInstance = ReportEngineService.getInstance().openReportDocument(this.reportDesignName,
@@ -585,20 +569,17 @@ public class ViewerAttributeBean extends BaseAttributeBean {
 			}
 
 			// try to get runnable from design file
-			if (ParameterAccessor.isValidFilePath(request,
-					ParameterAccessor.getParameter(request, ParameterAccessor.PARAM_REPORT))) {
-				try {
-					// get report runnable from design file
-					reportRunnable = BirtUtility.getRunnableFromDesignFile(request, this.reportDesignName,
-							this.moduleOptions);
+			try {
+				// get report runnable from design file
+				reportRunnable = BirtUtility.getRunnableFromDesignFile(request, this.reportDesignName,
+						this.moduleOptions);
 
-					if (reportRunnable == null) {
-						throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_REPORT_FILE_ERROR,
-								new String[] { new File(this.reportDesignName).getName() });
-					}
-				} catch (EngineException e) {
-					this.exception = e;
+				if (reportRunnable == null) {
+					throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_REPORT_FILE_ERROR,
+							new String[] { new File(this.reportDesignName).getName() });
 				}
+			} catch (EngineException e) {
+				this.exception = e;
 			}
 		}
 
@@ -619,6 +600,28 @@ public class ViewerAttributeBean extends BaseAttributeBean {
 		}
 
 		return design;
+	}
+
+	/**
+	 * Check if the file paths of the report and the document are valid, if the
+	 * parameters are set
+	 *
+	 * @param request
+	 * @throws ViewerException
+	 */
+	private void checkFilePaths(HttpServletRequest request) throws ViewerException {
+		if (ParameterAccessor.isReportParameterExist(request, ParameterAccessor.PARAM_REPORT_DOCUMENT)
+				&& (!ParameterAccessor.isValidFilePathParameter(request, ParameterAccessor.PARAM_REPORT_DOCUMENT)
+						|| ParameterAccessor.isForbiddenDocumentUrl(this.reportDocumentName))) {
+			throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_DOCUMENT_ACCESS_ERROR,
+					new String[] { this.reportDocumentName });
+		}
+
+		if (ParameterAccessor.isReportParameterExist(request, ParameterAccessor.PARAM_REPORT)
+				&& !ParameterAccessor.isValidFilePathParameter(request, ParameterAccessor.PARAM_REPORT)) {
+			throw new ViewerException(ResourceConstants.GENERAL_EXCEPTION_REPORT_ACCESS_ERROR,
+					new String[] { ParameterAccessor.getParameter(request, ParameterAccessor.PARAM_REPORT) });
+		}
 	}
 
 	/**
