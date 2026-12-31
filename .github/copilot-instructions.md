@@ -142,7 +142,7 @@ mvn package -DskipTests
 
 ## Useful Links
 
-- Project site: https://eclipse.org/birt
+- Project site: https://eclipse-birt.github.io/birt-website
 - CI: https://ci.eclipse.org/birt/job/build/
 - Issues: https://github.com/eclipse-birt/birt/issues
 - Discussions: https://github.com/eclipse-birt/birt/discussions
@@ -162,4 +162,4 @@ mvn package -DskipTests
 - Check existing code patterns in the same module
 - Review the CONTRIBUTING.md file
 - Look at recent similar changes in git history
-- Consult Eclipse BIRT documentation: https://eclipse.org/birt
+- Consult Eclipse BIRT documentation: https://eclipse-birt.github.io/birt-website

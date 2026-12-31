@@ -2,7 +2,7 @@
 The open source Eclipse BIRT reporting and data visualization project. 
 
 ## Website
-https://eclipse.org/birt  
+https://eclipse-birt.github.io/birt-website  
 
 ## Create a BIRT Development Environment
 * [![yt](https://user-images.githubusercontent.com/180969/143874274-9221c016-846b-4e60-8e06-7f90cb72fc8f.png)](https://www.youtube.com/watch?v=FqfrG2I0AIw)
